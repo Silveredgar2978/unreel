@@ -6,44 +6,56 @@ const video = $('#video');
 const S = {
   file: null, url: null, name: 'video', title: '', duration: 0,
   frames: [], segments: [], plain: '', tsource: '',
-  mode: 'interval', tmode: 'auto', busy: false, cancel: false,
+  mode: 'smart', busy: false, cancel: false,
   src: 'file', ytId: null, ytUrl: '', yt: null,
 };
 const hasVideo = () => (S.src === 'yt' ? !!S.ytId : !!S.file);
 const MAX_FRAMES = 400;
 const BLACK_HELP = 'The recording is coming out black. On a Mac: open Chrome Settings → System, turn off “Use graphics acceleration when available”, relaunch Chrome and try again. Or download the video and upload it.';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- small UI helpers ---------- */
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), msg.length > 120 ? 12000 : 3400);
 }
-function bar(el, p) {
-  el.classList.toggle('hidden', p == null);
-  if (p != null) el.firstElementChild.style.width = (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + '%';
-}
 function tStatus(msg, err) {
   const el = $('#transStatus'); el.textContent = msg || ''; el.classList.toggle('err', !!err);
 }
 function segmented(id, key, onChange) {
   $$(`#${id} button`).forEach(b => b.addEventListener('click', () => {
+    if (S.busy) return;
     $$(`#${id} button`).forEach(x => x.classList.toggle('on', x === b));
     S[key] = b.dataset.v; onChange(b.dataset.v);
   }));
 }
-segmented('mode', 'mode', v => $$('.opt').forEach(o => o.classList.toggle('hidden', o.dataset.m !== v)));
+const MODE_HINT = {
+  smart: 'Smart takes a screenshot each time the picture changes.',
+  interval: 'One screenshot every few seconds. Change the number in More options.',
+  count: 'An exact number of screenshots, spread evenly. Change the number in More options.',
+};
+segmented('mode', 'mode', v => {
+  $$('.opt').forEach(o => o.classList.toggle('hidden', o.dataset.m !== v));
+  $('#modeHint').textContent = MODE_HINT[v];
+});
 segmented('smode', 'src', v => {
   const yt = v === 'yt';
   ['#ytSrcRow', '#ytSrcHint'].forEach(s => $(s).classList.toggle('hidden', !yt));
   $('#ytWrap').classList.toggle('hidden', !yt || !S.ytId);
   $('#drop').classList.toggle('hidden', yt);
   $('#videoWrap').classList.toggle('hidden', yt || !S.file);
-  clearFrames(); syncSource();
+  if (yt && !S.ytId) setTimeout(() => $('#ytSrcUrl').focus(), 50);
+  resetResult(); syncSource();
 });
-function setSeg(id, v) { const b = $(`#${id} button[data-v="${v}"]`); if (b && !b.classList.contains('on')) b.click(); }
-segmented('tmode', 'tmode', v => $$('.topt').forEach(o => o.classList.toggle('hidden', o.dataset.t !== v)));
 
-/* ---------- 01 load video ---------- */
+// What the user wants: screenshots and/or transcript
+['#wantShots', '#wantTrans'].forEach(s => $(s).addEventListener('change', () => {
+  $('#mode').classList.toggle('dim', !$('#wantShots').checked);
+  $('#modeHint').classList.toggle('hidden', !$('#wantShots').checked);
+  syncSource();
+}));
+
+/* ---------- 1. load video ---------- */
 const drop = $('#drop');
 $('#file').addEventListener('change', e => loadFile(e.target.files[0]));
 ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
@@ -61,46 +73,45 @@ function waitFor(el, ev, ms = 20000) {
   });
 }
 
+function showMeta(text) { const m = $('#videoMeta'); m.textContent = text; m.classList.toggle('hidden', !text); }
+
 async function loadFile(f) {
   if (!f || S.busy) return;
   if (!f.type.startsWith('video/') && !/\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(f.name)) return toast('That doesn’t look like a video.');
   if (S.url) URL.revokeObjectURL(S.url);
-  clearFrames();
+  resetResult(true);
   S.file = f; S.url = URL.createObjectURL(f); S.name = U.slug(f.name);
-  if (!(S.tsource || '').startsWith('YouTube')) S.title = f.name.replace(/\.[^.]+$/, '');
+  S.title = f.name.replace(/\.[^.]+$/, '');
   video.src = S.url;
   try { await waitFor(video, 'loadedmetadata'); } catch (e) { return toast(e.message); }
   S.duration = isFinite(video.duration) ? video.duration : 0;
-  if (!S.duration) toast('Couldn’t read the video length — try converting it to .mp4.');
+  if (!S.duration) toast('Couldn’t read the video length. Try converting it to .mp4.');
 
   const ar = video.videoWidth / video.videoHeight || 16 / 9;
   $('#grid').style.setProperty('--ar', ar);
-  $('#grid').style.setProperty('--tw', ar < 1 ? '100px' : '150px');
+  $('#grid').style.setProperty('--tw', ar < 1 ? '92px' : '140px');
 
   $('#videoWrap').classList.remove('hidden');
   drop.classList.add('small'); drop.querySelector('strong').textContent = 'Change video';
-  $('#videoMeta').textContent = `${f.name} · ${U.fmt(S.duration)} · ${video.videoWidth}×${video.videoHeight} · ${(f.size / 1048576).toFixed(1)} MB`;
-  $('#rangeStart').value = '00:00';
-  $('#rangeEnd').value = U.fmt(S.duration);
+  showMeta(`${f.name} · ${U.fmt(S.duration)} · ${video.videoWidth}×${video.videoHeight} · ${(f.size / 1048576).toFixed(1)} MB`);
   $('#folderName').value = S.name;
   syncSource();
+  $('#goBtn').focus({ preventScroll: true });
 }
 
-// Enable buttons + duration/range for whichever source is active
+// Enable the button + set the From/To range for whichever source is active
 function syncSource() {
   if (S.src === 'yt') {
     S.duration = S.yt && S.yt.getDuration ? S.yt.getDuration() : 0;
-    if (S.ytId) { $('#rangeStart').value = '00:00'; $('#rangeEnd').value = U.fmt(S.duration); }
   } else if (S.file) {
     S.duration = isFinite(video.duration) ? video.duration : 0;
-    $('#rangeStart').value = '00:00'; $('#rangeEnd').value = U.fmt(S.duration);
   }
-  $('#extractBtn').disabled = !hasVideo();
-  $('#transBtn').disabled = !hasVideo();
-  refresh();
+  if (hasVideo()) { $('#rangeStart').value = '00:00'; $('#rangeEnd').value = U.fmt(S.duration); }
+  else showMeta('');
+  $('#goBtn').disabled = !hasVideo() || S.busy || !($('#wantShots').checked || $('#wantTrans').checked);
 }
 
-/* ---------- 01b YouTube as the video source ---------- */
+/* ---------- 1b. YouTube as the video source ---------- */
 function ytIdFrom(u) {
   u = (u || '').trim();
   if (/^[\w-]{11}$/.test(u)) return u;
@@ -126,40 +137,44 @@ function loadYtApi() {
 async function loadYouTube() {
   const url = $('#ytSrcUrl').value.trim(), id = ytIdFrom(url);
   if (!id) return toast('That doesn’t look like a YouTube link.');
-  if (S.busy) return;
-  clearFrames();
-  await loadYtApi();
-  if (S.yt) { S.yt.destroy(); S.yt = null; $('#ytWrap').innerHTML = '<div id="ytPlayer"></div>'; }
-  $('#ytWrap').classList.remove('hidden');
-  S.ytId = id; S.ytUrl = 'https://www.youtube.com/watch?v=' + id;
-  await new Promise(res => {
-    S.yt = new YT.Player('ytPlayer', {
-      videoId: id, host: 'https://www.youtube-nocookie.com',
-      playerVars: { controls: 0, disablekb: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, playsinline: 1 },
-      events: { onReady: e => { e.target.mute(); res(); } },
+  if (S.busy || id === S.ytId) return;
+  resetResult(true);
+  const btn = $('#ytSrcBtn'); btn.disabled = true; btn.textContent = 'Loading…';
+  try {
+    await loadYtApi();
+    if (S.yt) { S.yt.destroy(); S.yt = null; $('#ytWrap').innerHTML = '<div id="ytPlayer"></div>'; }
+    $('#ytWrap').classList.remove('hidden');
+    S.ytId = id; S.ytUrl = 'https://www.youtube.com/watch?v=' + id;
+    await new Promise(res => {
+      S.yt = new YT.Player('ytPlayer', {
+        videoId: id, host: 'https://www.youtube-nocookie.com',
+        playerVars: { controls: 0, disablekb: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, playsinline: 1 },
+        events: { onReady: e => { e.target.mute(); res(); } },
+      });
     });
-  });
-  // duration is sometimes 0 until the video is cued
-  for (let i = 0; i < 20 && !S.yt.getDuration(); i++) await new Promise(r => setTimeout(r, 150));
-  const d = S.yt.getVideoData ? S.yt.getVideoData() : {};
-  S.title = d.title || 'YouTube video ' + id;
-  $('#folderName').value = U.slug(S.title);
-  syncSource();
-  // transcript: point step 03 at the same video and fetch it
-  $('#ytUrl').value = S.ytUrl; setSeg('tmode', 'yt');
-  if (!S.segments.length && !S.plain) getYouTube();
-  toast('Video loaded. Pick your screenshot settings, then Extract.');
+    // duration is sometimes 0 until the video is cued
+    for (let i = 0; i < 20 && !S.yt.getDuration(); i++) await sleep(150);
+    const d = S.yt.getVideoData ? S.yt.getVideoData() : {};
+    S.title = d.title || 'YouTube video ' + id;
+    $('#folderName').value = U.slug(S.title);
+    showMeta(`${S.title} · ${U.fmt(S.yt.getDuration())} · YouTube`);
+    syncSource();
+    $('#goBtn').focus({ preventScroll: true });
+  } catch (e) {
+    toast('Couldn’t load that video: ' + e.message);
+  }
+  btn.disabled = false; btn.textContent = 'Load';
 }
 $('#ytSrcBtn').addEventListener('click', loadYouTube);
 $('#ytSrcUrl').addEventListener('keydown', e => { if (e.key === 'Enter') loadYouTube(); });
+$('#ytSrcUrl').addEventListener('paste', () => setTimeout(() => { if (ytIdFrom($('#ytSrcUrl').value)) loadYouTube(); }, 30));
 
 // Tab capture: the browser records this tab, we crop to the player
 const cap = { stream: null, vid: null, crop: false };
 async function startCapture() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia)
-    throw new Error('This browser can’t capture the screen. Use Chrome or Edge on a computer, or screen-record the video and upload it.');
+    throw new Error('This browser can’t record the YouTube player. Use Chrome or Edge on a computer, or download the video and upload it.');
   const frame = $('#ytWrap iframe');
-  frame.scrollIntoView({ block: 'center' });
   const stream = await navigator.mediaDevices.getDisplayMedia({
     video: { displaySurface: 'browser', frameRate: 30 }, audio: false,
     preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude',
@@ -217,22 +232,22 @@ async function ytPrime() {
   if (st === 1 || st === 2) return;                       // already playing / paused after playing
   p.playVideo();
   for (let i = 0; i < 80; i++) {                          // ≤ ~8s
-    await new Promise(r => setTimeout(r, 100));
+    await sleep(100);
     if (p.getPlayerState() === 1 && p.getCurrentTime() > 0) break;
   }
   p.pauseVideo();
-  await new Promise(r => setTimeout(r, 200));
+  await sleep(200);
 }
 async function ytSeek(t) {
   const p = S.yt;
   await ytPrime();
   p.seekTo(t, true); p.pauseVideo();
   for (let i = 0; i < 60; i++) {           // wait until YouTube is really there (≤ ~6s)
-    await new Promise(r => setTimeout(r, 100));
+    await sleep(100);
     const st = p.getPlayerState();
     if (Math.abs(p.getCurrentTime() - t) < 0.6 && st !== 3) break;
   }
-  await new Promise(r => setTimeout(r, 250));
+  await sleep(250);
   await nextFrame(cap.vid); await nextFrame(cap.vid);
 }
 // Where the player sits inside the captured frame (only needed without CropTarget)
@@ -251,7 +266,7 @@ function getRange() {
   return [a, b];
 }
 
-/* ---------- 02 screenshots ---------- */
+/* ---------- 2. screenshots ---------- */
 const full = document.createElement('canvas');
 const small = document.createElement('canvas'); small.width = 64; small.height = 36;
 const sctx = small.getContext('2d', { willReadFrequently: true });
@@ -300,10 +315,10 @@ async function addFrame(t, maxW) {
   S.frames.push(f); addThumb(f, S.frames.length - 1);
 }
 
-async function extract() {
-  if (!hasVideo() || S.busy) return;
+// Takes the screenshots. onProgress(0..1, text)
+async function runShots(onProgress) {
   const [start, end] = getRange();
-  if (end - start < 0.2) return toast('Pick a longer section.');
+  if (end - start < 0.2) throw new Error('Pick a longer section (From / To in More options).');
   const maxW = +$('#maxW').value;
 
   let times = null;
@@ -314,19 +329,14 @@ async function extract() {
     const n = Math.max(1, Math.min(1000, Math.round(+$('#count').value || 20)));
     times = []; for (let i = 0; i < n; i++) times.push(start + (end - start) * (i + 0.5) / n);
   }
-  if (times && times.length > MAX_FRAMES && !confirm(`That's ${times.length} screenshots. Most AIs only accept ~20–100 images at a time. Continue?`)) return;
+  if (times && times.length > MAX_FRAMES) times = times.slice(0, MAX_FRAMES);
 
-  clearFrames();
-  S.busy = true; S.cancel = false;
-  $('#extractBtn').disabled = true; $('#cancelBtn').classList.remove('hidden');
-  const barEl = $('#frameBar'); bar(barEl, 0);
   if (S.src === 'file') { try { await video.play(); video.pause(); } catch (_) { /* iOS warm-up, harmless if it fails */ } }
-
   try {
-    if (S.src === 'yt') { S.blackRun = 0; await startCapture(); }
     if (times) {
       for (let i = 0; i < times.length && !S.cancel; i++) {
-        await seek(times[i]); await addFrame(times[i], maxW); bar(barEl, (i + 1) / times.length);
+        await seek(times[i]); await addFrame(times[i], maxW);
+        onProgress((i + 1) / times.length, `${i + 1} of ${times.length}`);
       }
     } else {
       // Smart: sample the video, keep a frame when it differs enough from the last kept one
@@ -340,42 +350,34 @@ async function extract() {
         const sig = signature();
         if (!last || t - lastT >= maxGap || (t - lastT >= minGap && diff(sig, last) > thr)) {
           await addFrame(t, maxW); last = sig; lastT = t;
-          if (S.frames.length >= MAX_FRAMES) { toast(`Stopped at ${MAX_FRAMES} screenshots — lower the sensitivity.`); break; }
+          if (S.frames.length >= MAX_FRAMES) { toast(`Stopped at ${MAX_FRAMES} screenshots. Lower the sensitivity.`); break; }
         }
-        bar(barEl, (t - start) / (end - start));
+        onProgress((t - start) / (end - start), `${S.frames.length} so far · ${U.fmt(t)} of ${U.fmt(end)}`);
       }
     }
-  } catch (e) {
-    toast(e.name === 'NotAllowedError' ? 'Screen sharing was cancelled.' : e.message === BLACK_HELP ? BLACK_HELP : 'Something went wrong: ' + e.message);
+  } finally {
+    stopCapture();
   }
-  stopCapture();
-  S.busy = false;
-  $('#extractBtn').disabled = false; $('#cancelBtn').classList.add('hidden');
-  bar(barEl, null);
-  if (S.frames.length) toast(`${S.frames.length} screenshots ready — tap any to remove it.`);
-  refresh();
+  onProgress(1, `✓ ${S.frames.length} screenshots`);
 }
-$('#extractBtn').addEventListener('click', extract);
-$('#cancelBtn').addEventListener('click', () => { S.cancel = true; });
 
-function clearFrames() {
-  S.frames.forEach(f => URL.revokeObjectURL(f.url));
-  S.frames = []; $('#grid').innerHTML = ''; refresh();
-}
 function addThumb(f, i) {
   const b = document.createElement('button');
   b.className = 'thumb' + (f.on ? '' : ' off');
+  b.style.setProperty('--i', i % 12);
   const img = document.createElement('img'); img.src = f.url; img.alt = ''; img.loading = 'lazy';
   const sp = document.createElement('span'); sp.textContent = `${U.num(i + 1)} · ${U.fmt(f.t)}`;
   b.append(img, sp);
   b.addEventListener('click', () => { f.on = !f.on; b.classList.toggle('off', !f.on); refresh(); });
   $('#grid').appendChild(b);
+  $('#gridHead').classList.remove('hidden');
+  refresh();
 }
 function setAll(on) { S.frames.forEach(f => f.on = on); $$('.thumb').forEach(t => t.classList.toggle('off', !on)); refresh(); }
 $('#allOn').addEventListener('click', () => setAll(true));
 $('#allOff').addEventListener('click', () => setAll(false));
 
-/* ---------- 03 transcript ---------- */
+/* ---------- 3. transcript ---------- */
 function setTranscript(segments, plain, source) {
   S.segments = segments || []; S.plain = plain || ''; S.tsource = source;
   const v = $('#tview'); v.innerHTML = '';
@@ -387,110 +389,167 @@ function setTranscript(segments, plain, source) {
   } else if (S.plain) {
     const p = document.createElement('p'); p.textContent = S.plain; v.appendChild(p);
   }
-  v.classList.toggle('hidden', !S.segments.length && !S.plain);
-  const words = (S.segments.length ? S.segments.map(s => s.text).join(' ') : S.plain).split(/\s+/).filter(Boolean).length;
-  tStatus(words ? `✓ ${words.toLocaleString()} words · ${source}${S.segments.length ? '' : ' · no timestamps'}` : 'Transcript is empty.', !words);
+  $('#tdetails').classList.toggle('hidden', !S.segments.length && !S.plain);
+  refresh();
+  return (S.segments.length ? S.segments.map(s => s.text).join(' ') : S.plain).split(/\s+/).filter(Boolean).length;
+}
+
+// Gets the transcript the best way for this video. onProgress(0..1, text). Returns a status line.
+async function runTranscript(onProgress) {
+  // 1) the user pasted their own
+  if ($('#pasteBox').value.trim()) {
+    const { segments, plain } = U.parseTranscript($('#pasteBox').value, S.duration);
+    const w = setTranscript(segments, plain, 'Pasted by user');
+    onProgress(1, `✓ ${w.toLocaleString()} words (yours)`);
+    return;
+  }
+  // 2) YouTube captions
+  if (S.src === 'yt') {
+    onProgress(0.3, 'Getting captions from YouTube…');
+    const lang = $('#lang').value;
+    const r = await fetch('/api/youtube?url=' + encodeURIComponent(S.ytUrl) + (lang ? '&lang=' + lang : ''));
+    const j = await r.json().catch(() => ({ error: 'Server not reachable.' }));
+    if (!r.ok || j.error) throw new Error((j.error || 'Couldn’t get captions.') + ' Tip: on YouTube, open “Show transcript”, copy it, and paste it in More options.');
+    const w = setTranscript(j.segments, '', 'YouTube captions' + (j.auto ? ' (auto-generated)' : ''));
+    onProgress(1, `✓ ${w.toLocaleString()} words`);
+    return;
+  }
+  // 3) Auto: decode audio in the browser → 16 kHz mono → 2-minute WAV chunks → /api/transcribe
+  const lang = $('#lang').value, key = $('#groqKey').value.trim();
+  onProgress(0.02, 'Reading audio…');
+  const buf = await S.file.arrayBuffer();
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ac = new AC();
+  let decoded;
+  try {
+    decoded = await new Promise((res, rej) => { const p = ac.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); });
+  } catch (_) {
+    throw new Error('Couldn’t read audio from this video (it may have no sound). You can paste a transcript in More options.');
+  } finally { if (ac.close) ac.close(); }
+
+  onProgress(0.06, 'Preparing audio…');
+  const SR = 16000;
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const off = new OAC(1, Math.max(1, Math.ceil(decoded.duration * SR)), SR);
+  const src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination); src.start();
+  const data = (await off.startRendering()).getChannelData(0);
+
+  const [a, b] = S.duration ? getRange() : [0, decoded.duration];
+  const s0 = Math.floor(a * SR), s1 = Math.min(data.length, Math.floor(b * SR));
+  const CH = 120 * SR;                               // 2 min ≈ 3.8 MB (fits Vercel's 4.5 MB limit)
+  const total = Math.ceil((s1 - s0) / CH);
+  const segs = [];
+  for (let i = s0, n = 0; i < s1 && !S.cancel; i += CH, n++) {
+    onProgress(0.1 + 0.9 * n / total, `Writing down every word… part ${n + 1} of ${total}`);
+    const slice = data.subarray(i, Math.min(i + CH, s1));
+    if (U.rms(slice) < 0.002) continue;               // skip silence
+    const r = await fetch('/api/transcribe' + (lang ? '?lang=' + lang : ''), {
+      method: 'POST',
+      headers: Object.assign({ 'Content-Type': 'audio/wav' }, key ? { 'x-groq-key': key } : {}),
+      body: U.encodeWav(slice, SR),
+    });
+    const j = await r.json().catch(() => ({ error: 'Transcription server not reachable.' }));
+    if (!r.ok || j.error) throw new Error(j.error || 'Transcription failed.');
+    const offset = i / SR;
+    (j.segments || []).forEach(s => { const t = (s.text || '').trim(); if (t) segs.push({ start: s.start + offset, end: s.end + offset, text: t }); });
+  }
+  const w = setTranscript(segs, '', 'Auto (Whisper)');
+  onProgress(1, w ? `✓ ${w.toLocaleString()} words` : 'No speech found');
+}
+
+// Upload a transcript file → put it in the paste box
+$('#tFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  $('#pasteBox').value = await f.text(); e.target.value = '';
+  toast('Transcript added. Unreel will use it.');
+});
+
+/* ---------- the one button ---------- */
+function stepUI(id, state, text) {
+  const el = $('#' + id);
+  el.className = 'pstep ' + state;          // '', 'run', 'ok', 'err', 'skip'
+  el.querySelector('span').textContent = text || '';
+}
+function resetResult(clearAll) {
+  if (S.busy) return;
+  S.frames.forEach(f => URL.revokeObjectURL(f.url));
+  S.frames = []; $('#grid').innerHTML = ''; $('#gridHead').classList.add('hidden');
+  if (clearAll) { S.segments = []; S.plain = ''; S.tsource = ''; $('#tview').innerHTML = ''; }
+  $('#tdetails').classList.add('hidden'); tStatus('');
+  $('#progress').classList.add('hidden'); $('#result').classList.add('hidden');
   refresh();
 }
 
-// Auto: decode audio in the browser → 16 kHz mono → 2-minute WAV chunks → /api/transcribe
-async function transcribe() {
-  if (S.src === 'yt' && S.ytId) { $('#ytUrl').value = S.ytUrl; setSeg('tmode', 'yt'); return getYouTube(); }
-  if (!S.file) return toast('Upload a video first.');
-  if (S.busy) return;
-  S.busy = true; $('#transBtn').disabled = true;
-  const barEl = $('#transBar'); bar(barEl, 0);
-  const lang = $('#lang').value, key = $('#groqKey').value.trim();
-  try {
-    tStatus('Reading audio…');
-    const buf = await S.file.arrayBuffer();
-    const AC = window.AudioContext || window.webkitAudioContext;
-    const ac = new AC();
-    let decoded;
-    try {
-      decoded = await new Promise((res, rej) => { const p = ac.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); });
-    } catch (_) {
-      throw new Error('Couldn’t read audio from this video (it may have no sound). Use “Paste / upload” instead.');
-    } finally { if (ac.close) ac.close(); }
+async function run() {
+  if (!hasVideo() || S.busy) return;
+  const wantShots = $('#wantShots').checked, wantTrans = $('#wantTrans').checked;
+  if (!wantShots && !wantTrans) return toast('Pick screenshots, transcript, or both.');
+  resetResult(true);
+  S.busy = true; S.cancel = false; S.blackRun = 0;
+  $('#goBtn').disabled = true; $('#cancelBtn').classList.remove('hidden');
+  $('#progress').classList.remove('hidden'); $('#result').classList.remove('hidden');
+  $('#zipBtn').disabled = true; $('#doneTitle').textContent = 'Working on it…';
+  $('#tool').classList.add('working');
 
-    tStatus('Preparing audio…');
-    const SR = 16000;
-    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    const off = new OAC(1, Math.max(1, Math.ceil(decoded.duration * SR)), SR);
-    const src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination); src.start();
-    const data = (await off.startRendering()).getChannelData(0);
+  // overall progress = average of the parts the user asked for
+  const prog = { shots: wantShots ? 0 : null, trans: wantTrans ? 0 : null };
+  const paint = () => {
+    const parts = Object.values(prog).filter(v => v != null);
+    $('#pfill').style.width = (parts.reduce((a, b) => a + b, 0) / parts.length * 100).toFixed(1) + '%';
+  };
+  if (S.src === 'file') setTimeout(() => $('#progress').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
+  stepUI('stepShots', wantShots ? 'run' : 'skip', wantShots ? 'Starting…' : 'Skipped');
+  stepUI('stepTrans', wantTrans ? 'run' : 'skip', wantTrans ? 'Waiting…' : 'Skipped');
+  paint();
 
-    const [a, b] = S.duration ? getRange() : [0, decoded.duration];
-    const s0 = Math.floor(a * SR), s1 = Math.min(data.length, Math.floor(b * SR));
-    const CH = 120 * SR;                               // 2 min ≈ 3.8 MB (fits Vercel's 4.5 MB limit)
-    const total = Math.ceil((s1 - s0) / CH);
-    const segs = [];
-    for (let i = s0, n = 0; i < s1; i += CH, n++) {
-      tStatus(`Transcribing… part ${n + 1} of ${total}`);
-      const slice = data.subarray(i, Math.min(i + CH, s1));
-      if (U.rms(slice) < 0.002) { bar(barEl, (n + 1) / total); continue; }   // skip silence
-      const r = await fetch('/api/transcribe' + (lang ? '?lang=' + lang : ''), {
-        method: 'POST',
-        headers: Object.assign({ 'Content-Type': 'audio/wav' }, key ? { 'x-groq-key': key } : {}),
-        body: U.encodeWav(slice, SR),
-      });
-      const j = await r.json().catch(() => ({ error: 'Transcription server not reachable (it only works once deployed, or with `vercel dev`).' }));
-      if (!r.ok || j.error) throw new Error(j.error || 'Transcription failed.');
-      const offset = i / SR;
-      (j.segments || []).forEach(s => { const t = (s.text || '').trim(); if (t) segs.push({ start: s.start + offset, end: s.end + offset, text: t }); });
-      bar(barEl, (n + 1) / total);
+  // YouTube: the tab recording must start right away (the browser only allows it straight after a click)
+  if (wantShots && S.src === 'yt') {
+    try { await startCapture(); }
+    catch (e) {
+      stepUI('stepShots', 'err', e.name === 'NotAllowedError' ? 'Tab sharing was cancelled' : e.message);
+      prog.shots = 1; paint();
     }
-    setTranscript(segs, '', 'Auto (Whisper)');
-  } catch (e) {
-    tStatus(e.message, true);
   }
-  S.busy = false; $('#transBtn').disabled = !hasVideo(); bar(barEl, null);
-}
-$('#transBtn').addEventListener('click', transcribe);
 
-// YouTube captions
-async function getYouTube() {
-  const u = $('#ytUrl').value.trim();
-  if (!u) return toast('Paste a YouTube link first.');
-  const btn = $('#ytBtn'); btn.disabled = true;
-  tStatus('Getting captions from YouTube…');
-  try {
-    const lang = $('#lang').value;
-    const r = await fetch('/api/youtube?url=' + encodeURIComponent(u) + (lang ? '&lang=' + lang : ''));
-    const j = await r.json().catch(() => ({ error: 'Server not reachable (it only works once deployed).' }));
-    if (!r.ok || j.error) throw new Error(j.error || 'Couldn’t get captions.');
-    if (j.title) { S.title = j.title; if (!hasVideo()) $('#folderName').value = U.slug(j.title); }
-    setTranscript(j.segments, '', 'YouTube captions' + (j.auto ? ' (auto-generated)' : ''));
-  } catch (e) {
-    tStatus(e.message + ' → Open the video on YouTube, “Show transcript”, copy it, and use Paste / upload.', true);
-  }
-  btn.disabled = false;
-}
-$('#ytBtn').addEventListener('click', getYouTube);
+  const shots = wantShots && !(S.src === 'yt' && !cap.stream)
+    ? runShots((p, t) => { prog.shots = p; stepUI('stepShots', 'run', t); paint(); })
+        .then(() => stepUI('stepShots', S.frames.length ? 'ok' : 'err', S.frames.length ? `✓ ${S.frames.length} screenshots` : 'No screenshots'))
+        .catch(e => {
+          const black = e.message === BLACK_HELP;
+          stepUI('stepShots', 'err', black ? 'The recording came out black' : e.message);
+          if (black) toast(BLACK_HELP);
+        })
+        .finally(() => { prog.shots = 1; paint(); })
+    : Promise.resolve();
+  const trans = wantTrans
+    ? runTranscript((p, t) => { prog.trans = p; stepUI('stepTrans', 'run', t); paint(); })
+        .then(() => stepUI('stepTrans', 'ok', $('#stepTrans span').textContent))
+        .catch(e => { stepUI('stepTrans', 'err', 'Couldn’t get it'); tStatus(e.message, true); })
+        .finally(() => { prog.trans = 1; paint(); })
+    : Promise.resolve();
 
-// Paste / upload
-$('#tFile').addEventListener('change', async e => {
-  const f = e.target.files[0]; if (!f) return;
-  $('#pasteBox').value = await f.text(); usePasted(); e.target.value = '';
-});
-function usePasted() {
-  const { segments, plain } = U.parseTranscript($('#pasteBox').value, S.duration);
-  if (!segments.length && !plain) return toast('Paste a transcript first.');
-  setTranscript(segments, plain, 'Pasted by user');
+  await Promise.all([shots, trans]);
+  S.busy = false;
+  $('#cancelBtn').classList.add('hidden');
+  $('#tool').classList.remove('working');
+  syncSource(); refresh();
+  const ok = S.frames.length || S.segments.length || S.plain;
+  $('#doneTitle').textContent = S.cancel ? 'Stopped. Here’s what you have so far' : ok ? 'Your folder is ready' : 'Nothing came out';
+  if (ok) $('#zipBtn').focus({ preventScroll: true });
 }
-$('#pasteBtn').addEventListener('click', usePasted);
+$('#goBtn').addEventListener('click', run);
+$('#cancelBtn').addEventListener('click', () => { S.cancel = true; });
 
-/* ---------- 04 export ---------- */
+/* ---------- 4. export ---------- */
 function refresh() {
   const on = S.frames.filter(f => f.on).length;
-  $('#gridHead').classList.toggle('hidden', !S.frames.length);
-  $('#frameCount').textContent = `${on} of ${S.frames.length} selected`;
+  $('#frameCount').textContent = `${on} of ${S.frames.length} screenshots in the folder`;
   const hasT = S.segments.length || S.plain;
   const parts = [];
-  parts.push(on ? `${on} screenshots` : 'no screenshots');
-  parts.push(hasT ? (S.segments.length ? `transcript · ${S.segments.length} lines` : 'transcript (no timestamps)') : 'no transcript');
+  if (S.frames.length) parts.push(`${on} screenshots`);
+  if (hasT) parts.push(S.segments.length ? `transcript · ${S.segments.length} lines` : 'transcript (no timestamps)');
   $('#summary').textContent = parts.join('  ·  ');
-  $('#zipBtn').disabled = !(on || hasT);
+  $('#zipBtn').disabled = S.busy || !(on || hasT);
 }
 
 async function makeSheets(frames) {
@@ -554,7 +613,7 @@ async function exportZip() {
     a.href = URL.createObjectURL(zip); a.download = folder + '.zip';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    toast('Folder downloaded — unzip it and drop the files into your AI.');
+    toast('Folder downloaded. Unzip it and drop the files into your AI.');
   } catch (e) {
     toast('Export failed: ' + e.message);
   }
@@ -564,7 +623,7 @@ $('#zipBtn').addEventListener('click', exportZip);
 
 $('#copyBtn').addEventListener('click', async () => {
   const notes = $('#notes').value.trim();
-  const p = 'I’m sharing screenshots and the transcript of a video. Read README_for_AI.md first — it has the full timeline and matches each screenshot to what is being said at that moment.' + (notes ? '\n\n' + notes : '');
+  const p = 'I’m sharing screenshots and the transcript of a video. Read README_for_AI.md first. It has the full timeline and matches each screenshot to what is being said at that moment.' + (notes ? '\n\n' + notes : '');
   try { await navigator.clipboard.writeText(p); toast('Prompt copied.'); }
   catch (_) { toast('Couldn’t copy on this browser.'); }
 });
