@@ -97,6 +97,10 @@
         <span>screenshots, spread evenly</span>
       </div>
     </div>
+    <div class="ytclean hidden" id="ytCleanRow">
+      <label class="chip"><input type="checkbox" id="ytClean"><span>Clean screenshots</span></label>
+      <small id="ytCleanHint">Hides YouTube’s play button and title. <b>Slower:</b> the video plays at 2× speed, so it takes about half the video’s length.</small>
+    </div>
 
     <details class="more" id="more">
       <summary>More options</summary>
@@ -130,7 +134,6 @@
         </label>
         <div class="field wide filerow">
           <label class="btn ghost small">Upload .txt / .srt / .vtt<input type="file" id="tFile" accept=".txt,.srt,.vtt,text/plain" hidden></label>
-          <label class="check"><input type="checkbox" id="sheets" checked> Contact sheets (9 screenshots per image)</label>
         </div>
         <label class="field wide">Your own Groq API key (optional)<input id="groqKey" type="password" placeholder="gsk_…" autocomplete="off"></label>
       </div>
@@ -157,6 +160,14 @@
         <div>
           <b id="doneTitle">Your folder is ready</b>
           <span class="summary" id="summary"></span>
+        </div>
+        <div class="pack hidden" id="packRow">
+          <span>Screenshots as</span>
+          <div class="seg small" id="pack">
+            <button data-v="shots" class="on" title="One image per screenshot">Single images</button>
+            <button data-v="sheets" title="9 screenshots per image. Fewer files, easier to upload">Sheets</button>
+            <button data-v="both">Both</button>
+          </div>
         </div>
         <div class="doneBtns">
           <button class="btn big" id="zipBtn" disabled>↓  Download folder (.zip)</button>
