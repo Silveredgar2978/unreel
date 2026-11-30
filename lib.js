@@ -160,6 +160,98 @@
     return L.join('\n');
   }
 
+  /* ---------- pull the AAC audio out of an .mov / .mp4 (iPhone videos) ----------
+     Reads the file's table of contents (moov box), finds the AAC audio track, copies
+     just its audio packets and adds a 7-byte ADTS header to each, so any browser can
+     decode it as a plain .aac file. Returns null if there's no AAC track. */
+  function extractAac(u8) {
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    const str = o => String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]);
+    function boxes(start, end) {
+      const out = [];
+      for (let o = start; o + 8 <= end;) {
+        let size = dv.getUint32(o), hdr = 8;
+        if (size === 1) { size = Number(dv.getBigUint64(o + 8)); hdr = 16; }
+        else if (size === 0) size = end - o;
+        if (size < hdr || o + size > end) break;
+        out.push({ type: str(o + 4), start: o + hdr, end: o + size });
+        o += size;
+      }
+      return out;
+    }
+    const child = (b, t) => b && boxes(b.start, b.end).find(x => x.type === t);
+    const moov = boxes(0, u8.length).find(b => b.type === 'moov');
+    if (!moov) return null;
+    for (const trak of boxes(moov.start, moov.end).filter(b => b.type === 'trak')) {
+      const mdia = child(trak, 'mdia'), hdlr = child(mdia, 'hdlr');
+      if (!hdlr || str(hdlr.start + 8) !== 'soun') continue;
+      const stbl = child(child(mdia, 'minf'), 'stbl');
+      const stsd = child(stbl, 'stsd');
+      if (!stsd) continue;
+      // first sample entry must be mp4a (AAC); skip spatial/other codecs
+      const ent = stsd.start + 8;
+      if (str(ent + 4) !== 'mp4a') continue;
+      // the esds box (codec settings) sits somewhere inside the entry; search for it
+      const entEnd = Math.min(ent + dv.getUint32(ent), stsd.end);
+      let esds = null;
+      for (let o = ent + 12; o + 8 <= entEnd; o++) {
+        if (u8[o] === 0x65 && str(o) === 'esds') { const sz = dv.getUint32(o - 4); esds = { start: o + 4, end: Math.min(o - 4 + sz, entEnd) }; break; }
+      }
+      if (!esds) continue;
+      // find DecoderSpecificInfo (tag 5) → AudioSpecificConfig
+      let asc = null;
+      for (let o = esds.start + 4; o < esds.end - 2; o++) {
+        if (u8[o] === 0x05) {
+          let len = 0, p = o + 1;
+          for (let k = 0; k < 4; k++) { const c = u8[p++]; len = (len << 7) | (c & 0x7f); if (!(c & 0x80)) break; }
+          if (len >= 2 && len < 64) { asc = u8.subarray(p, p + len); break; }
+        }
+      }
+      if (!asc) continue;
+      let objType = asc[0] >> 3, srIdx = ((asc[0] & 7) << 1) | (asc[1] >> 7), chan = (asc[1] >> 3) & 15;
+      if (objType > 4) objType = 2;                     // HE-AAC etc. → AAC-LC core
+      if (srIdx === 15) continue;
+      // sample sizes
+      const stsz = child(stbl, 'stsz'); if (!stsz) continue;
+      const fixed = dv.getUint32(stsz.start + 4), count = dv.getUint32(stsz.start + 8);
+      const size = i => fixed || dv.getUint32(stsz.start + 12 + i * 4);
+      // chunk offsets
+      const stco = child(stbl, 'stco'), co64 = child(stbl, 'co64');
+      const cb = stco || co64; if (!cb) continue;
+      const nChunks = dv.getUint32(cb.start + 4);
+      const chunkOff = i => co64 ? Number(dv.getBigUint64(cb.start + 8 + i * 8)) : dv.getUint32(cb.start + 8 + i * 4);
+      // samples per chunk
+      const stsc = child(stbl, 'stsc'); if (!stsc) continue;
+      const nRuns = dv.getUint32(stsc.start + 4);
+      const runs = [];
+      for (let i = 0; i < nRuns; i++) runs.push([dv.getUint32(stsc.start + 8 + i * 12) - 1, dv.getUint32(stsc.start + 12 + i * 12)]);
+      let total = 0;
+      for (let i = 0; i < count; i++) total += size(i) + 7;
+      const out = new Uint8Array(total);
+      let w = 0, smp = 0;
+      for (let r = 0; r < runs.length && smp < count; r++) {
+        const last = r + 1 < runs.length ? runs[r + 1][0] : nChunks;
+        for (let c = runs[r][0]; c < last && smp < count; c++) {
+          let off = chunkOff(c);
+          for (let k = 0; k < runs[r][1] && smp < count; k++, smp++) {
+            const n = size(smp), fl = n + 7;
+            if (off + n > u8.length) return null;
+            out[w] = 0xFF; out[w + 1] = 0xF1;
+            out[w + 2] = ((objType - 1) << 6) | (srIdx << 2) | (chan >> 2);
+            out[w + 3] = ((chan & 3) << 6) | (fl >> 11);
+            out[w + 4] = (fl >> 3) & 0xFF;
+            out[w + 5] = ((fl & 7) << 5) | 0x1F;
+            out[w + 6] = 0xFC;
+            out.set(u8.subarray(off, off + n), w + 7);
+            w += fl; off += n;
+          }
+        }
+      }
+      return out.subarray(0, w);
+    }
+    return null;
+  }
+
   /* ---------- WAV encoder (16-bit mono) ---------- */
   function encodeWav(f32, sr) {
     const n = f32.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
@@ -224,7 +316,7 @@
     return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
   }
 
-  const api = { fmt, fmtFile, parseTime, slug, folderName, num, parseTranscript, assign, transcriptText, buildReadme, encodeWav, rms, crc32, makeZip };
+  const api = { fmt, fmtFile, parseTime, slug, folderName, num, parseTranscript, assign, transcriptText, buildReadme, extractAac, encodeWav, rms, crc32, makeZip };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.U = api;
 })(typeof window !== 'undefined' ? window : globalThis);
