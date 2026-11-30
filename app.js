@@ -29,15 +29,22 @@ function segmented(id, key, onChange) {
     S[key] = b.dataset.v; onChange(b.dataset.v);
   }));
 }
-const MODE_HINT = {
-  smart: 'Smart takes a screenshot each time the picture changes.',
-  interval: 'One screenshot every few seconds. Change the number in More options.',
-  count: 'An exact number of screenshots, spread evenly. Change the number in More options.',
-};
 segmented('mode', 'mode', v => {
-  $$('.opt').forEach(o => o.classList.toggle('hidden', o.dataset.m !== v));
-  $('#modeHint').textContent = MODE_HINT[v];
+  $$('.opt, .stepper').forEach(o => o.classList.toggle('hidden', o.dataset.m !== v));
+  $('#modeHint').classList.toggle('hidden', v !== 'smart');
 });
+// − / + buttons next to the number
+$$('.stepper button').forEach(b => b.addEventListener('click', () => {
+  const inp = $('#' + b.dataset.for), dir = +b.dataset.dir;
+  let v = parseFloat(inp.value) || 0;
+  if (inp.id === 'interval') v = v + dir * (v < 1 || (v === 1 && dir < 0) ? 0.5 : 1);
+  else v = v + dir * (v >= 100 ? 10 : v >= 30 ? 5 : 1);
+  inp.value = Math.min(+inp.max, Math.max(+inp.min, v));
+}));
+$$('.stepper input').forEach(i => i.addEventListener('change', () => {
+  const v = parseFloat(i.value);
+  i.value = isNaN(v) ? i.defaultValue : Math.min(+i.max, Math.max(+i.min, v));
+}));
 segmented('smode', 'src', v => {
   const yt = v === 'yt';
   ['#ytSrcRow', '#ytSrcHint'].forEach(s => $(s).classList.toggle('hidden', !yt));
@@ -51,7 +58,7 @@ segmented('smode', 'src', v => {
 // What the user wants: screenshots and/or transcript
 ['#wantShots', '#wantTrans'].forEach(s => $(s).addEventListener('change', () => {
   $('#mode').classList.toggle('dim', !$('#wantShots').checked);
-  $('#modeHint').classList.toggle('hidden', !$('#wantShots').checked);
+  $('#modeLine').classList.toggle('hidden', !$('#wantShots').checked);
   syncSource();
 }));
 
@@ -323,7 +330,7 @@ async function runShots(onProgress) {
 
   let times = null;
   if (S.mode === 'interval') {
-    const step = Math.max(0.2, +$('#interval').value || 3);
+    const step = Math.max(0.5, +$('#interval').value || 3);
     times = []; for (let t = start + 0.05; t < end; t += step) times.push(t);
   } else if (S.mode === 'count') {
     const n = Math.max(1, Math.min(1000, Math.round(+$('#count').value || 20)));
