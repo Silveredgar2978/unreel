@@ -188,7 +188,26 @@ function stopCapture() {
   if (cap.stream) cap.stream.getTracks().forEach(t => t.stop());
   cap.stream = cap.vid = null;
 }
-const nextFrame = v => new Promise(r => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(() => r()) : setTimeout(r, 60));
+// Chrome only sends a new recorded frame when something on screen changes. A paused video
+// changes nothing, so the recording froze until the mouse moved. A tiny dot in the player's
+// corner flickers while we wait, which makes Chrome send the next frame right away.
+function ping() {
+  let p = $('#ytPing');
+  if (!p) {
+    p = document.createElement('i'); p.id = 'ytPing';
+    p.style.cssText = 'position:absolute;right:0;bottom:0;width:2px;height:2px;z-index:2;pointer-events:none;background:#000';
+    $('#ytWrap').appendChild(p);
+  }
+  p.dataset.on = p.dataset.on === '1' ? '0' : '1';
+  p.style.background = p.dataset.on === '1' ? '#151515' : '#000';
+}
+const nextFrame = v => new Promise(r => {
+  let done = false, iv = 0, to = 0;
+  const fin = () => { if (done) return; done = true; clearInterval(iv); clearTimeout(to); r(); };
+  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(fin);
+  ping(); iv = setInterval(ping, 100);
+  to = setTimeout(fin, 1500);
+});
 // Chrome on Mac (and Safari) won't draw a YouTube frame until the player has played once.
 // It's muted, so the browser always allows it to play. Play a moment, then pause.
 async function ytPrime() {
