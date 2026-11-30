@@ -77,13 +77,26 @@
         <button data-v="count">Exact count</button>
       </div>
     </div>
-    <p class="hint modehint" id="modeHint">Smart takes a screenshot each time the picture changes.</p>
+    <div class="modeline" id="modeLine">
+      <p class="hint modehint" id="modeHint">Smart takes a screenshot each time the picture changes.</p>
+      <div class="stepper hidden" data-m="interval">
+        <span>One screenshot every</span>
+        <button type="button" data-for="interval" data-dir="-1" aria-label="Fewer seconds">−</button>
+        <input type="number" id="interval" value="3" min="0.5" max="600" step="0.5" aria-label="Seconds between screenshots">
+        <button type="button" data-for="interval" data-dir="1" aria-label="More seconds">+</button>
+        <span>seconds</span>
+      </div>
+      <div class="stepper hidden" data-m="count">
+        <button type="button" data-for="count" data-dir="-1" aria-label="Fewer screenshots">−</button>
+        <input type="number" id="count" value="20" min="1" max="400" step="1" aria-label="Number of screenshots">
+        <button type="button" data-for="count" data-dir="1" aria-label="More screenshots">+</button>
+        <span>screenshots, spread evenly</span>
+      </div>
+    </div>
 
     <details class="more" id="more">
       <summary>More options</summary>
       <div class="moregrid">
-        <div class="opt hidden" data-m="interval"><label class="field">Seconds between screenshots<input type="number" id="interval" value="3" min="0.2" step="0.5"></label></div>
-        <div class="opt hidden" data-m="count"><label class="field">Number of screenshots<input type="number" id="count" value="20" min="1" max="500"></label></div>
         <div class="opt" data-m="smart"><label class="field">Smart sensitivity <small>higher = more screenshots</small><input type="range" id="sens" min="1" max="100" value="50"></label></div>
         <label class="field">From<input id="rangeStart" value="00:00" inputmode="numeric"></label>
         <label class="field">To<input id="rangeEnd" value="00:00" inputmode="numeric"></label>
