@@ -4,13 +4,6 @@
   "private": true,
   "type": "module",
   "description": "Video in, folder out — screenshots + transcript for any AI.",
-  "scripts": {
-    "dev": "vercel dev"
-  },
-  "engines": {
-    "node": ">=18"
-  },
-  "dependencies": {
-    "youtubei.js": "18.3.0"
-  }
+  "scripts": { "dev": "vercel dev" },
+  "engines": { "node": ">=18" }
 }
