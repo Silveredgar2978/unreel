@@ -31,7 +31,6 @@ function segmented(id, key, onChange) {
 }
 segmented('mode', 'mode', v => {
   $$('.opt, .stepper').forEach(o => o.classList.toggle('hidden', o.dataset.m !== v));
-  $('#modeHint').classList.toggle('hidden', v !== 'smart');
 });
 // − / + buttons next to the number
 $$('.stepper button').forEach(b => b.addEventListener('click', () => {
