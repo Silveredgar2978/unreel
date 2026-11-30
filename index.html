@@ -78,7 +78,11 @@
       </div>
     </div>
     <div class="modeline" id="modeLine">
-      <p class="hint modehint" id="modeHint">Smart takes a screenshot each time the picture changes.</p>
+      <div class="stepper" data-m="smart" title="Smart takes a screenshot each time the picture changes. Higher sensitivity = more screenshots.">
+        <span>Fewer</span>
+        <input type="range" id="sens" min="1" max="100" value="50" aria-label="Smart sensitivity">
+        <span>More screenshots</span>
+      </div>
       <div class="stepper hidden" data-m="interval">
         <span>One screenshot every</span>
         <button type="button" data-for="interval" data-dir="-1" aria-label="Fewer seconds">−</button>
@@ -97,7 +101,6 @@
     <details class="more" id="more">
       <summary>More options</summary>
       <div class="moregrid">
-        <div class="opt" data-m="smart"><label class="field">Smart sensitivity <small>higher = more screenshots</small><input type="range" id="sens" min="1" max="100" value="50"></label></div>
         <label class="field">From<input id="rangeStart" value="00:00" inputmode="numeric"></label>
         <label class="field">To<input id="rangeEnd" value="00:00" inputmode="numeric"></label>
         <label class="field">Screenshot size
