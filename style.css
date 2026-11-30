@@ -194,6 +194,17 @@ footer{text-align:center;color:var(--dim);font:11px var(--mono);letter-spacing:.
 .done b{display:block;font-size:17px;letter-spacing:-.02em}
 .done .summary{margin-top:2px}
 .doneBtns{display:flex;gap:8px;flex-wrap:wrap}
+/* Big "ready" box (default). To go back to the small version, add class "compact" to <div class="done"> */
+.done:not(.compact){flex-direction:column;align-items:stretch;text-align:center;gap:16px;padding:26px 22px;border-radius:20px}
+.done:not(.compact) b{font-size:26px;letter-spacing:-.035em}
+.done:not(.compact) .summary{display:block;margin-top:4px}
+.done:not(.compact) .doneBtns{flex-direction:column;gap:10px}
+.done:not(.compact) #zipBtn{width:100%;font-size:19px;padding:20px 26px;white-space:pre}
+.done:not(.compact) #copyBtn{width:100%}
+.done.ready{animation:readyPop .5s cubic-bezier(.2,.8,.3,1.25)}
+.done.ready #zipBtn{box-shadow:0 0 0 0 rgba(255,255,255,.5);animation:glow 1.8s ease-out 2}
+@keyframes readyPop{0%{transform:scale(.96)}60%{transform:scale(1.015)}100%{transform:none}}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(255,255,255,.45)}100%{box-shadow:0 0 0 16px rgba(255,255,255,0)}}
 .tip{font:12px var(--mono);color:var(--dim);margin-right:4px}
 .tdetails{margin-top:12px}
 .tdetails summary{font-size:13px}
