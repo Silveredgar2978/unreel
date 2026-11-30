@@ -26,6 +26,11 @@
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'video';
   }
+  // Folder name that keeps the real title readable: only drops characters Mac/Windows don't allow
+  function folderName(s) {
+    return String(s || '').normalize('NFC').replace(/[\/\\:*?"<>|\u0000-\u001f]+/g, ' ')
+      .replace(/\s+/g, ' ').trim().replace(/^[.\s]+|[.\s]+$/g, '').slice(0, 80).trim() || 'video';
+  }
 
   /* ---------- transcript parsing ---------- */
   function fillEnds(segs, total) {
@@ -121,8 +126,12 @@
     if (o.notes) L.push('## What the user wants', '', o.notes, '');
 
     L.push('## Files', '');
-    if (o.frames.length) L.push('- `frames/` — screenshots in order. The file name has the timestamp: `003_00m15s.jpg` = screenshot 3, at 0:15.');
-    if (o.sheets) L.push('- `sheets/` — the same screenshots combined into grids, each labeled with its number and timestamp.');
+    const withFrames = o.frames.length && o.pack !== 'sheets';
+    const ref = (f, i) => (o.refs && o.refs[i]) || `frames/${f.name}`;
+    if (withFrames) L.push('- `frames/` — screenshots in order. The file name has the timestamp: `003_00m15s.jpg` = screenshot 3, at 0:15.');
+    if (o.sheets) L.push(withFrames
+      ? '- `sheets/` — the same screenshots combined into grids, each labeled with its number and timestamp.'
+      : `- \`sheets/\` — the screenshots, combined into grids of up to ${o.perSheet || 9}, in order. Each one is labeled with its number and timestamp (e.g. \`#003  00:15\`).`);
     if (o.hasTranscript) L.push('- `transcript.txt` — the complete transcript.');
     L.push('- `timeline.json` — the timeline below, as data.', '');
 
@@ -138,12 +147,12 @@
       const pre = (o.groups && o.groups.before) || [];
       if (pre.length) L.push(`### Before the first screenshot (00:00 – ${fmt(o.frames[0].t)})`, pre.map(s => s.text).join(' '), '');
       o.frames.forEach((f, i) => {
-        L.push(`### ${num(i + 1)} · ${fmt(f.t)} · \`frames/${f.name}\``);
+        L.push(`### ${num(i + 1)} · ${fmt(f.t)} · \`${ref(f, i)}\``);
         const g = o.groups[i] || [];
         L.push(g.length ? g.map(s => s.text).join(' ') : '_(nothing said)_', '');
       });
     } else {
-      o.frames.forEach((f, i) => L.push(`- ${num(i + 1)} · ${fmt(f.t)} · \`frames/${f.name}\``));
+      o.frames.forEach((f, i) => L.push(`- ${num(i + 1)} · ${fmt(f.t)} · \`${ref(f, i)}\``));
       L.push('');
       if (o.plain) L.push('The transcript has no timestamps, so it is not matched to screenshots. Full text:', '', o.plain, '');
       else L.push('_No transcript was added._', '');
@@ -215,7 +224,7 @@
     return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
   }
 
-  const api = { fmt, fmtFile, parseTime, slug, num, parseTranscript, assign, transcriptText, buildReadme, encodeWav, rms, crc32, makeZip };
+  const api = { fmt, fmtFile, parseTime, slug, folderName, num, parseTranscript, assign, transcriptText, buildReadme, encodeWav, rms, crc32, makeZip };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.U = api;
 })(typeof window !== 'undefined' ? window : globalThis);
