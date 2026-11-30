@@ -80,16 +80,20 @@
     return { segments: [], plain: text };
   }
 
-  // Assign each transcript segment to the latest frame at or before it
+  // Assign each transcript segment to the latest frame at or before it.
+  // A segment that starts just before a frame (up to 1s, or half the gap to the
+  // previous frame) belongs to that frame: people start talking right as the
+  // scene changes, and scene detection lands a moment after the cut.
   function assign(frames, segs) {
     const out = frames.map(() => []);
     out.before = [];
     if (!frames.length || !segs.length) return out;
+    const tol = i => Math.min(1, i > 0 ? (frames[i].t - frames[i - 1].t) / 2 : 1);
     for (const s of segs) {
-      if (s.start < frames[0].t - 0.01) { out.before.push(s); continue; }
+      if (s.start < frames[0].t - tol(0)) { out.before.push(s); continue; }
       let k = 0;
       for (let i = 0; i < frames.length; i++) {
-        if (frames[i].t <= s.start + 0.01) k = i; else break;
+        if (frames[i].t <= s.start + tol(i)) k = i; else break;
       }
       out[k].push(s);
     }
