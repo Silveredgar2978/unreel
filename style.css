@@ -149,6 +149,9 @@ footer{text-align:center;color:var(--dim);font:11px var(--mono);letter-spacing:.
 .ytshield{position:absolute;inset:0;z-index:3;cursor:progress}
 .pack{display:flex;align-items:center;justify-content:center;gap:8px 12px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
 .pack .seg.small{margin:0}
+.packHint{flex-basis:100%;font-size:12px;color:var(--dim)}
+.done.compact .packHint{text-align:left}
+#pack button.rec::after{content:'★';margin-left:5px;font-size:10px}
 .done.compact .pack{justify-content:flex-start}
 .stepper{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);animation:fadeUp .2s ease}
 .stepper button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line2);background:transparent;color:#fff;font:500 16px/1 'Inter',sans-serif;cursor:pointer;transition:border-color .2s,background .2s}
