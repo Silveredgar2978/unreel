@@ -6,7 +6,7 @@ const video = $('#video');
 const S = {
   file: null, url: null, name: 'video', title: '', duration: 0,
   frames: [], segments: [], plain: '', tsource: '',
-  mode: 'smart', busy: false, cancel: false,
+  mode: 'smart', pack: 'shots', busy: false, cancel: false,
   src: 'file', ytId: null, ytUrl: '', yt: null,
 };
 const hasVideo = () => (S.src === 'yt' ? !!S.ytId : !!S.file);
@@ -44,6 +44,14 @@ $$('.stepper input').forEach(i => i.addEventListener('change', () => {
   const v = parseFloat(i.value);
   i.value = isNaN(v) ? i.defaultValue : Math.min(+i.max, Math.max(+i.min, v));
 }));
+segmented('pack', 'pack', () => {});
+// "Clean screenshots" only applies to YouTube screenshots
+function syncClean() {
+  $('#ytCleanRow').classList.toggle('hidden', S.src !== 'yt' || !$('#wantShots').checked);
+  const d = S.src === 'yt' && S.duration ? S.duration / 2 : 0;
+  $('#ytCleanHint').innerHTML = 'Hides YouTube’s play button and title. <b>Slower:</b> the video plays at 2× speed'
+    + (d ? `, so this one takes about ${d < 60 ? Math.ceil(d) + ' sec' : Math.ceil(d / 60) + ' min'}.` : ', so it takes about half the video’s length.');
+}
 segmented('smode', 'src', v => {
   const yt = v === 'yt';
   ['#ytSrcRow', '#ytSrcHint'].forEach(s => $(s).classList.toggle('hidden', !yt));
@@ -51,14 +59,14 @@ segmented('smode', 'src', v => {
   $('#drop').classList.toggle('hidden', yt);
   $('#videoWrap').classList.toggle('hidden', yt || !S.file);
   if (yt && !S.ytId) setTimeout(() => $('#ytSrcUrl').focus(), 50);
-  resetResult(); syncSource();
+  resetResult(); syncSource(); syncClean();
 });
 
 // What the user wants: screenshots and/or transcript
 ['#wantShots', '#wantTrans'].forEach(s => $(s).addEventListener('change', () => {
   $('#mode').classList.toggle('dim', !$('#wantShots').checked);
   $('#modeLine').classList.toggle('hidden', !$('#wantShots').checked);
-  syncSource();
+  syncSource(); syncClean();
 }));
 
 /* ---------- 1. load video ---------- */
@@ -87,7 +95,7 @@ async function loadFile(f) {
   if (S.url) URL.revokeObjectURL(S.url);
   resetResult(true);
   S.file = f; S.url = URL.createObjectURL(f); S.name = U.slug(f.name);
-  S.title = f.name.replace(/\.[^.]+$/, '');
+  S.title = f.name.replace(/\.[^.]+$/, '') || 'video';
   video.src = S.url;
   try { await waitFor(video, 'loadedmetadata'); } catch (e) { return toast(e.message); }
   S.duration = isFinite(video.duration) ? video.duration : 0;
@@ -100,7 +108,7 @@ async function loadFile(f) {
   $('#videoWrap').classList.remove('hidden');
   drop.classList.add('small'); drop.querySelector('strong').textContent = 'Change video';
   showMeta(`${f.name} · ${U.fmt(S.duration)} · ${video.videoWidth}×${video.videoHeight} · ${(f.size / 1048576).toFixed(1)} MB`);
-  $('#folderName').value = S.name;
+  $('#folderName').value = U.folderName(S.title);
   syncSource();
   $('#goBtn').focus({ preventScroll: true });
 }
@@ -162,9 +170,9 @@ async function loadYouTube() {
     for (let i = 0; i < 20 && !S.yt.getDuration(); i++) await sleep(150);
     const d = S.yt.getVideoData ? S.yt.getVideoData() : {};
     S.title = d.title || 'YouTube video ' + id;
-    $('#folderName').value = U.slug(S.title);
+    $('#folderName').value = U.folderName(S.title);
     showMeta(`${S.title} · ${U.fmt(S.yt.getDuration())} · YouTube`);
-    syncSource();
+    syncSource(); syncClean();
     $('#goBtn').focus({ preventScroll: true });
   } catch (e) {
     toast('Couldn’t load that video: ' + e.message);
@@ -256,6 +264,68 @@ async function ytSeek(t) {
   await sleep(250);
   await nextFrame(cap.vid); await nextFrame(cap.vid);
 }
+// Clean mode: a paused YouTube player shows its play button and title, a playing one doesn't.
+// So instead of pausing at each moment, play the muted video at 2× and grab frames as it passes them.
+function shield(on) {
+  let d = $('#ytShield');
+  if (on && !d) { d = document.createElement('div'); d.id = 'ytShield'; d.className = 'ytshield'; $('#ytWrap').appendChild(d); }
+  if (!on && d) d.remove();                // blocks the mouse: hovering would bring the title back
+}
+async function ytPlayFrom(t) {
+  const p = S.yt;
+  p.seekTo(Math.max(0, t), true); p.playVideo();
+  for (let i = 0; i < 80; i++) {           // ≤ ~8s
+    await sleep(100);
+    if (p.getPlayerState() === 1 && Math.abs(p.getCurrentTime() - t) < 3) break;
+  }
+}
+async function runPlaying(times, start, end, maxW, onProgress) {
+  const p = S.yt;
+  shield(true);
+  try {
+    await ytPrime();
+    p.setPlaybackRate(2);
+    // Warm up so the title fades out, then go back to the start
+    await ytPlayFrom(start); await sleep(3500);
+    await ytPlayFrom((times ? times[0] : start) - 0.6);
+    const now = () => p.getCurrentTime();
+    const keepPlaying = () => { const st = p.getPlayerState(); if (st === 2 || st === 5 || st === -1) p.playVideo(); };
+    if (times) {
+      for (let i = 0; i < times.length && !S.cancel; i++) {
+        const t = times[i];
+        if (t - now() > 12) await ytPlayFrom(t - 1);      // long gap: jump ahead instead of waiting
+        while (now() < t && !S.cancel && p.getPlayerState() !== 0) { keepPlaying(); await sleep(25); }
+        if (S.cancel) break;
+        await nextFrame(cap.vid);
+        await addFrame(Math.min(now(), end), maxW);
+        onProgress((i + 1) / times.length, `${i + 1} of ${times.length}`);
+        if (p.getPlayerState() === 0) break;
+      }
+    } else {
+      const sens = +$('#sens').value, thr = 30 * (1 - sens / 100) + 2;
+      const minGap = 0.8, maxGap = 20;
+      let last = null, lastT = -1e9, prevT = -1;
+      while (!S.cancel) {
+        keepPlaying();
+        await nextFrame(cap.vid);
+        const t = now();
+        if (t >= end || p.getPlayerState() === 0) break;
+        if (t - prevT < 0.4) { await sleep(40); continue; }   // check about every 0.4s of video
+        prevT = t;
+        const sig = signature();
+        if (!last || t - lastT >= maxGap || (t - lastT >= minGap && diff(sig, last) > thr)) {
+          await addFrame(t, maxW); last = sig; lastT = t;
+          if (S.frames.length >= MAX_FRAMES) { toast(`Stopped at ${MAX_FRAMES} screenshots. Lower the sensitivity.`); break; }
+        }
+        onProgress((t - start) / (end - start), `${S.frames.length} so far · ${U.fmt(t)} of ${U.fmt(end)}`);
+      }
+    }
+  } finally {
+    try { p.pauseVideo(); p.setPlaybackRate(1); } catch (_) {}
+    shield(false);
+  }
+}
+
 // Where the player sits inside the captured frame (only needed without CropTarget)
 function ytRect() {
   const v = cap.vid;
@@ -339,7 +409,9 @@ async function runShots(onProgress) {
 
   if (S.src === 'file') { try { await video.play(); video.pause(); } catch (_) { /* iOS warm-up, harmless if it fails */ } }
   try {
-    if (times) {
+    if (S.src === 'yt' && $('#ytClean').checked) {
+      await runPlaying(times, start, end, maxW, onProgress);
+    } else if (times) {
       for (let i = 0; i < times.length && !S.cancel; i++) {
         await seek(times[i]); await addFrame(times[i], maxW);
         onProgress((i + 1) / times.length, `${i + 1} of ${times.length}`);
@@ -503,7 +575,7 @@ async function run() {
     const parts = Object.values(prog).filter(v => v != null);
     const p = parts.reduce((a, b) => a + b, 0) / parts.length;
     // Shown progress runs ahead at the start and slows near the end: feels quicker
-    $('#pfill').style.width = ((1 - Math.pow(1 - p, 1.7)) * 100).toFixed(1) + '%';
+    $('#pfill').style.width = ((1 - Math.pow(1 - p, 1.3)) * 100).toFixed(1) + '%';
   };
   if (S.src === 'file') setTimeout(() => $('#progress').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
   stepUI('stepShots', wantShots ? 'run' : 'skip', wantShots ? 'Starting…' : 'Skipped');
@@ -560,6 +632,7 @@ function refresh() {
   if (hasT) parts.push(S.segments.length ? `transcript · ${S.segments.length} lines` : 'transcript (no timestamps)');
   $('#summary').textContent = parts.join('  ·  ');
   $('#zipBtn').disabled = S.busy || !(on || hasT);
+  $('#packRow').classList.toggle('hidden', on < 2);
 }
 
 async function makeSheets(frames) {
@@ -567,7 +640,7 @@ async function makeSheets(frames) {
   const portrait = bmps0.height > bmps0.width; bmps0.close && bmps0.close();
   const cols = portrait ? 5 : 3, rowsPer = portrait ? 2 : 3, per = cols * rowsPer;
   const cw = portrait ? 360 : 640, label = 44, gap = 8;
-  const out = [];
+  const blobs = [];
   for (let i = 0; i < frames.length; i += per) {
     const group = frames.slice(i, i + per);
     const bmps = await Promise.all(group.map(f => createImageBitmap(f.blob)));
@@ -584,22 +657,28 @@ async function makeSheets(frames) {
       x.fillStyle = '#fff'; x.fillText(`#${U.num(i + j + 1)}   ${U.fmt(f.t)}`, px + 4, py + ch + label / 2);
     });
     bmps.forEach(b => b.close && b.close());
-    out.push(await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82)));
+    blobs.push(await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82)));
   }
-  return out;
+  return { blobs, per };
 }
 
 async function exportZip() {
   const btn = $('#zipBtn'), label = btn.textContent;
   btn.disabled = true; btn.textContent = 'Packing…';
   try {
-    const folder = U.slug($('#folderName').value) || 'video';
+    const folder = U.folderName($('#folderName').value || S.title);
     const frames = S.frames.filter(f => f.on).map((f, i) => ({ t: f.t, blob: f.blob, name: `${U.num(i + 1)}_${U.fmtFile(f.t)}.jpg` }));
-    const files = frames.map(f => ({ path: `${folder}/frames/${f.name}`, data: f.blob }));
-
-    const wantSheets = $('#sheets').checked && frames.length > 1;
-    if (wantSheets) (await makeSheets(frames)).forEach((b, i) =>
-      files.push({ path: `${folder}/sheets/sheet_${String(i + 1).padStart(2, '0')}.jpg`, data: b }));
+    // Screenshots as single images, sheets (grids), or both
+    const pack = frames.length > 1 ? S.pack : 'shots';
+    const wantSheets = pack !== 'shots', wantFrames = pack !== 'sheets';
+    const files = wantFrames ? frames.map(f => ({ path: `${folder}/frames/${f.name}`, data: f.blob })) : [];
+    const sheetName = i => `sheets/sheet_${String(i + 1).padStart(2, '0')}.jpg`;
+    let per = 9;
+    if (wantSheets) {
+      const sh = await makeSheets(frames); per = sh.per;
+      sh.blobs.forEach((b, i) => files.push({ path: `${folder}/${sheetName(i)}`, data: b }));
+    }
+    const refs = frames.map((f, i) => wantFrames ? `frames/${f.name}` : sheetName(Math.floor(i / per)));
 
     const hasTranscript = !!(S.segments.length || S.plain);
     const [start, end] = S.duration ? getRange() : [0, 0];
@@ -609,12 +688,12 @@ async function exportZip() {
     files.unshift({ path: `${folder}/README_for_AI.md`, data: U.buildReadme({
       title: S.title || folder, fileName: S.src === 'yt' ? S.ytUrl : (S.file && S.file.name), duration: S.duration, start, end,
       frames, groups, segments: S.segments, plain: S.plain, notes,
-      transcriptSource: S.tsource, sheets: wantSheets, hasTranscript,
+      transcriptSource: S.tsource, sheets: wantSheets, pack, refs, perSheet: per, hasTranscript,
     }) });
     if (hasTranscript) files.push({ path: `${folder}/transcript.txt`, data: U.transcriptText(S.segments, S.plain) });
     files.push({ path: `${folder}/timeline.json`, data: JSON.stringify({
       title: S.title || folder, duration: S.duration, notes,
-      screenshots: frames.map((f, i) => ({ n: i + 1, time: +f.t.toFixed(2), file: `frames/${f.name}`, said: (groups[i] || []).map(s => s.text).join(' ') })),
+      screenshots: frames.map((f, i) => ({ n: i + 1, time: +f.t.toFixed(2), file: refs[i], said: (groups[i] || []).map(s => s.text).join(' ') })),
       transcript: S.segments.length ? S.segments.map(s => ({ start: +s.start.toFixed(2), end: +(s.end || s.start).toFixed(2), text: s.text })) : S.plain,
     }, null, 2) });
 
