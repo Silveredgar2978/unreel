@@ -634,10 +634,11 @@ function refresh() {
   $('#zipBtn').disabled = S.busy || !(on || hasT);
   $('#packRow').classList.toggle('hidden', on < 2);
   // Lots of screenshots: recommend sheets (AIs limit how many images you can attach at once)
-  const many = on > 20;
+  const many = on >= 9;
   $('#pack [data-v=sheets]').classList.toggle('rec', many);
-  $('#packHint').textContent = many
+  $('#packHint').textContent = on > 20
     ? 'Sheets recommended: most AIs take about 20 images per message. Each sheet holds 9 screenshots.'
+    : many ? 'Sheets recommended: 9 screenshots per image, so fewer files to upload.'
     : 'Single images keep every detail, best when there’s text or code on screen.';
   if (!S.packPicked) {
     S.pack = many ? 'sheets' : 'shots';
