@@ -44,7 +44,7 @@ $$('.stepper input').forEach(i => i.addEventListener('change', () => {
   const v = parseFloat(i.value);
   i.value = isNaN(v) ? i.defaultValue : Math.min(+i.max, Math.max(+i.min, v));
 }));
-segmented('pack', 'pack', () => {});
+segmented('pack', 'pack', () => { S.packPicked = true; });
 // "Clean screenshots" only applies to YouTube screenshots
 function syncClean() {
   $('#ytCleanRow').classList.toggle('hidden', S.src !== 'yt' || !$('#wantShots').checked);
@@ -633,6 +633,16 @@ function refresh() {
   $('#summary').textContent = parts.join('  ·  ');
   $('#zipBtn').disabled = S.busy || !(on || hasT);
   $('#packRow').classList.toggle('hidden', on < 2);
+  // Lots of screenshots: recommend sheets (AIs limit how many images you can attach at once)
+  const many = on > 20;
+  $('#pack [data-v=sheets]').classList.toggle('rec', many);
+  $('#packHint').textContent = many
+    ? 'Sheets recommended: most AIs take about 20 images per message. Each sheet holds 9 screenshots.'
+    : 'Single images keep every detail, best when there’s text or code on screen.';
+  if (!S.packPicked) {
+    S.pack = many ? 'sheets' : 'shots';
+    $$('#pack button').forEach(b => b.classList.toggle('on', b.dataset.v === S.pack));
+  }
 }
 
 async function makeSheets(frames) {
