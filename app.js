@@ -495,12 +495,18 @@ async function runTranscript(onProgress) {
   // 3) Auto: decode audio in the browser → 16 kHz mono → 2-minute WAV chunks → /api/transcribe
   const lang = $('#lang').value, key = $('#groqKey').value.trim();
   onProgress(0.02, 'Reading audio…');
-  const buf = await S.file.arrayBuffer();
   const AC = window.AudioContext || window.webkitAudioContext;
   const ac = new AC();
+  const decode = buf => new Promise((res, rej) => { const p = ac.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); });
   let decoded;
   try {
-    decoded = await new Promise((res, rej) => { const p = ac.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); });
+    try { decoded = await decode(await S.file.arrayBuffer()); }
+    catch (_) {
+      // iPhone .mov: Safari can't read it whole, so pull out just the audio track and decode that
+      const aac = U.extractAac(new Uint8Array(await S.file.arrayBuffer()));
+      if (!aac) throw 0;
+      decoded = await decode(aac.slice().buffer);
+    }
   } catch (_) {
     throw new Error('Couldn’t read audio from this video (it may have no sound). You can paste a transcript in More options.');
   } finally { if (ac.close) ac.close(); }
