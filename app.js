@@ -11,11 +11,12 @@ const S = {
 };
 const hasVideo = () => (S.src === 'yt' ? !!S.ytId : !!S.file);
 const MAX_FRAMES = 400;
+const BLACK_HELP = 'The recording is coming out black. On a Mac: open Chrome Settings → System, turn off “Use graphics acceleration when available”, relaunch Chrome and try again. Or download the video and upload it.';
 
 /* ---------- small UI helpers ---------- */
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 3400);
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), msg.length > 120 ? 12000 : 3400);
 }
 function bar(el, p) {
   el.classList.toggle('hidden', p == null);
@@ -135,7 +136,7 @@ async function loadYouTube() {
     S.yt = new YT.Player('ytPlayer', {
       videoId: id, host: 'https://www.youtube-nocookie.com',
       playerVars: { controls: 0, disablekb: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, playsinline: 1 },
-      events: { onReady: res },
+      events: { onReady: e => { e.target.mute(); res(); } },
     });
   });
   // duration is sometimes 0 until the video is cued
@@ -173,14 +174,39 @@ async function startCapture() {
   const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = stream;
   await v.play();
   cap.stream = stream; cap.vid = v;
+  await ytPrime();
+}
+// True when the captured player is (almost) completely black
+function isBlack() {
+  const [x, y, rw, rh] = ytRect();
+  sctx.drawImage(cap.vid, x, y, rw, rh, 0, 0, 64, 36);
+  const d = sctx.getImageData(0, 0, 64, 36).data;
+  let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
+  return sum / (d.length / 4 * 3) < 4;
 }
 function stopCapture() {
   if (cap.stream) cap.stream.getTracks().forEach(t => t.stop());
   cap.stream = cap.vid = null;
 }
 const nextFrame = v => new Promise(r => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(() => r()) : setTimeout(r, 60));
+// Chrome on Mac (and Safari) won't draw a YouTube frame until the player has played once.
+// It's muted, so the browser always allows it to play. Play a moment, then pause.
+async function ytPrime() {
+  const p = S.yt;
+  p.mute();
+  const st = p.getPlayerState();
+  if (st === 1 || st === 2) return;                       // already playing / paused after playing
+  p.playVideo();
+  for (let i = 0; i < 80; i++) {                          // ≤ ~8s
+    await new Promise(r => setTimeout(r, 100));
+    if (p.getPlayerState() === 1 && p.getCurrentTime() > 0) break;
+  }
+  p.pauseVideo();
+  await new Promise(r => setTimeout(r, 200));
+}
 async function ytSeek(t) {
   const p = S.yt;
+  await ytPrime();
   p.seekTo(t, true); p.pauseVideo();
   for (let i = 0; i < 60; i++) {           // wait until YouTube is really there (≤ ~6s)
     await new Promise(r => setTimeout(r, 100));
@@ -245,6 +271,11 @@ function signature() {
 function diff(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; }
 
 async function addFrame(t, maxW) {
+  // If the first 3 screenshots are all pure black, the capture itself is broken (not just a dark intro)
+  if (S.src === 'yt' && S.blackRun >= 0) {
+    if (isBlack()) { if (++S.blackRun >= 3) throw new Error(BLACK_HELP); }
+    else S.blackRun = -1;
+  }
   const blob = await grab(maxW);
   const f = { t, blob, url: URL.createObjectURL(blob), on: true };
   S.frames.push(f); addThumb(f, S.frames.length - 1);
@@ -273,7 +304,7 @@ async function extract() {
   if (S.src === 'file') { try { await video.play(); video.pause(); } catch (_) { /* iOS warm-up, harmless if it fails */ } }
 
   try {
-    if (S.src === 'yt') await startCapture();
+    if (S.src === 'yt') { S.blackRun = 0; await startCapture(); }
     if (times) {
       for (let i = 0; i < times.length && !S.cancel; i++) {
         await seek(times[i]); await addFrame(times[i], maxW); bar(barEl, (i + 1) / times.length);
@@ -296,7 +327,7 @@ async function extract() {
       }
     }
   } catch (e) {
-    toast(e.name === 'NotAllowedError' ? 'Screen sharing was cancelled.' : 'Something went wrong: ' + e.message);
+    toast(e.name === 'NotAllowedError' ? 'Screen sharing was cancelled.' : e.message === BLACK_HELP ? BLACK_HELP : 'Something went wrong: ' + e.message);
   }
   stopCapture();
   S.busy = false;
