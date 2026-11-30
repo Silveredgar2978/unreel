@@ -141,7 +141,14 @@ footer{text-align:center;color:var(--dim);font:11px var(--mono);letter-spacing:.
 .seg.small{margin:0 0 0 auto}
 .seg.small button{padding:7px 12px;font-size:12.5px}
 .seg.dim{opacity:.3;pointer-events:none}
-.modehint{margin-top:6px;text-align:right;font-size:12px}
+.modeline{display:flex;justify-content:flex-end;margin-top:8px;min-height:34px;align-items:center}
+.modehint{margin:0;text-align:right;font-size:12px}
+.stepper{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);animation:fadeUp .2s ease}
+.stepper button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line2);background:transparent;color:#fff;font:500 16px/1 'Inter',sans-serif;cursor:pointer;transition:border-color .2s,background .2s}
+.stepper button:hover{border-color:#fff}
+.stepper button:active{background:#fff;color:#000}
+.stepper input[type=number]{width:64px;margin:0;padding:6px 4px;text-align:center;font:600 14px var(--mono);-moz-appearance:textfield}
+.stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .more{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
 .more summary{font-size:13px;color:var(--mute);list-style:none;display:inline-flex;align-items:center;gap:6px}
 .more summary::-webkit-details-marker{display:none}
@@ -200,7 +207,10 @@ footer{text-align:center;color:var(--dim);font:11px var(--mono);letter-spacing:.
 @media (max-width:560px){
   .tool{padding:16px}
   .seg.small{margin:6px 0 0;width:100%}
+  .modeline{justify-content:flex-start}
   .modehint{text-align:left}
+  .stepper{flex-wrap:wrap;row-gap:6px}
+  .stepper span:first-child{display:none}
   .steps{grid-template-columns:1fr}
   .doneBtns{width:100%}
   .tip{display:none}
