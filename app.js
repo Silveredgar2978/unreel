@@ -158,7 +158,8 @@ function linkFrom(u) {
   const h = x.hostname.replace(/^www\./, '');
   if (/(^|\.)tiktok\.com$/.test(h)) {
     const m = x.pathname.match(/\/(?:video|photo|v1|v2)\/(\d{8,})/);
-    return { plat: 'tiktok', id: m ? m[1] : null, url: x.href };     // no id = short link, resolved by the server
+    const user = (x.pathname.match(/^\/@([\w.-]+)/) || [])[1];
+    return { plat: 'tiktok', id: m ? m[1] : null, url: x.href, user };     // no id = short link, resolved by the server
   }
   if (/(^|\.)instagram\.com$/.test(h) || h === 'instagr.am') {
     const m = x.pathname.match(/\/(reels?|p|tv)\/([\w-]{5,})/);
@@ -194,7 +195,7 @@ async function loadLive(L) {
       title = (j.title || '').replace(/#[^\s#]+/g, '').replace(/\s+/g, ' ').trim() || (j.author ? 'TikTok by @' + j.author : '');
     } catch (_) {}
     if (!id) throw new Error('Couldn’t open that TikTok link. Try the full link (tiktok.com/@user/video/…).');
-    title = title || 'TikTok ' + id;
+    title = title || (L.user ? 'TikTok by @' + L.user : 'TikTok ' + id);
     S.ytUrl = L.url && /\/video\//.test(L.url) ? L.url : 'https://www.tiktok.com/video/' + id;
   } else {
     title = L.user ? `Instagram reel by @${L.user}` : 'Instagram reel ' + id;
