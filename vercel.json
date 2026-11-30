@@ -1,6 +1,13 @@
 {
   "functions": {
-    "api/transcribe.js": { "maxDuration": 60 },
-    "api/youtube.js": { "maxDuration": 20 }
+    "api/transcribe.js": {
+      "maxDuration": 60
+    },
+    "api/youtube.js": {
+      "maxDuration": 20
+    },
+    "api/yt.js": {
+      "maxDuration": 30
+    }
   }
 }
