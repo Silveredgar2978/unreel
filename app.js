@@ -494,14 +494,16 @@ async function run() {
   S.busy = true; S.cancel = false; S.blackRun = 0;
   $('#goBtn').disabled = true; $('#cancelBtn').classList.remove('hidden');
   $('#progress').classList.remove('hidden'); $('#result').classList.remove('hidden');
-  $('#zipBtn').disabled = true; $('#doneTitle').textContent = 'Working on it…';
+  $('#zipBtn').disabled = true; $('#doneTitle').textContent = 'Working on it…'; $('.done').classList.remove('ready');
   $('#tool').classList.add('working');
 
   // overall progress = average of the parts the user asked for
   const prog = { shots: wantShots ? 0 : null, trans: wantTrans ? 0 : null };
   const paint = () => {
     const parts = Object.values(prog).filter(v => v != null);
-    $('#pfill').style.width = (parts.reduce((a, b) => a + b, 0) / parts.length * 100).toFixed(1) + '%';
+    const p = parts.reduce((a, b) => a + b, 0) / parts.length;
+    // Shown progress runs ahead at the start and slows near the end: feels quicker
+    $('#pfill').style.width = ((1 - Math.pow(1 - p, 1.7)) * 100).toFixed(1) + '%';
   };
   if (S.src === 'file') setTimeout(() => $('#progress').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
   stepUI('stepShots', wantShots ? 'run' : 'skip', wantShots ? 'Starting…' : 'Skipped');
@@ -541,6 +543,8 @@ async function run() {
   syncSource(); refresh();
   const ok = S.frames.length || S.segments.length || S.plain;
   $('#doneTitle').textContent = S.cancel ? 'Stopped. Here’s what you have so far' : ok ? 'Your folder is ready' : 'Nothing came out';
+  $('.done').classList.toggle('ready', !!ok);
+  if (ok) setTimeout(() => $('.done').scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
   if (ok) $('#zipBtn').focus({ preventScroll: true });
 }
 $('#goBtn').addEventListener('click', run);
