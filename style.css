@@ -41,6 +41,11 @@ main{max-width:860px;margin:0 auto;padding:0 16px 40px}
 .drop span{color:var(--mute);font-size:14px}
 #ytWrap{position:relative;width:100%;max-width:560px;margin:14px auto 0;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#0d0d0d}
 #ytWrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#ytWrap.live{aspect-ratio:auto;max-width:340px}
+#ytWrap.live.tiktok{aspect-ratio:9/16}
+#ytWrap.live.instagram{max-width:400px;height:720px;background:#fff}
+#ytWrap.waiting{box-shadow:0 0 0 2px var(--fg,#fff);animation:waitPulse 1.4s ease-in-out infinite}
+@keyframes waitPulse{50%{box-shadow:0 0 0 6px rgba(255,255,255,.25)}}
 #videoWrap{margin-top:12px}
 video{width:100%;max-height:170px;border-radius:12px;background:#0d0d0d;display:block}
 .meta{font:12px var(--mono);color:var(--mute);margin-top:10px;word-break:break-all}
