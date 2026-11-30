@@ -8,6 +8,7 @@ const S = {
   frames: [], segments: [], plain: '', tsource: '',
   mode: 'smart', pack: 'shots', busy: false, cancel: false,
   src: 'file', ytId: null, ytUrl: '', yt: null,
+  plat: 'youtube', live: false, box: null, finish: false,   // live = TikTok / Instagram (recorded while it plays)
 };
 const hasVideo = () => (S.src === 'yt' ? !!S.ytId : !!S.file);
 const MAX_FRAMES = 400;
@@ -47,7 +48,7 @@ $$('.stepper input').forEach(i => i.addEventListener('change', () => {
 segmented('pack', 'pack', () => { S.packPicked = true; });
 // "Clean screenshots" only applies to YouTube screenshots
 function syncClean() {
-  $('#ytCleanRow').classList.toggle('hidden', S.src !== 'yt' || !$('#wantShots').checked);
+  $('#ytCleanRow').classList.toggle('hidden', S.src !== 'yt' || S.live || !$('#wantShots').checked);
   const d = S.src === 'yt' && S.duration ? S.duration / 2 : 0;
   $('#ytCleanHint').innerHTML = 'Hides YouTube’s play button and title. <b>Slower:</b> the video plays at 2× speed'
     + (d ? `, so this one takes about ${d < 60 ? Math.ceil(d) + ' sec' : Math.ceil(d / 60) + ' min'}.` : ', so it takes about half the video’s length.');
@@ -116,7 +117,7 @@ async function loadFile(f) {
 // Enable the button + set the From/To range for whichever source is active
 function syncSource() {
   if (S.src === 'yt') {
-    S.duration = S.yt && S.yt.getDuration ? S.yt.getDuration() : 0;
+    S.duration = S.live ? (TT.dur || 0) : S.yt && S.yt.getDuration ? S.yt.getDuration() : 0;
   } else if (S.file) {
     S.duration = isFinite(video.duration) ? video.duration : 0;
   }
@@ -148,15 +149,90 @@ function loadYtApi() {
   });
   return ytApi;
 }
+/* ---------- 1c. TikTok / Instagram: their own players, recorded while they play ---------- */
+function linkFrom(u) {
+  u = (u || '').trim();
+  const yt = ytIdFrom(u);
+  if (yt) return { plat: 'youtube', id: yt };
+  let x; try { x = new URL(/^https?:/i.test(u) ? u : 'https://' + u); } catch (_) { return null; }
+  const h = x.hostname.replace(/^www\./, '');
+  if (/(^|\.)tiktok\.com$/.test(h)) {
+    const m = x.pathname.match(/\/(?:video|photo|v1|v2)\/(\d{8,})/);
+    return { plat: 'tiktok', id: m ? m[1] : null, url: x.href };     // no id = short link, resolved by the server
+  }
+  if (/(^|\.)instagram\.com$/.test(h) || h === 'instagr.am') {
+    const m = x.pathname.match(/\/(reels?|p|tv)\/([\w-]{5,})/);
+    if (!m) return null;
+    const user = (x.pathname.match(/^\/([\w.]+)\/(?:reels?|p|tv)\//) || [])[1];
+    return { plat: 'instagram', id: m[2], kind: m[1] === 'p' ? 'p' : m[1] === 'tv' ? 'tv' : 'reel', user };
+  }
+  return null;
+}
+const TT = { state: -1, time: 0, dur: 0, at: 0 };
+const ttNow = () => TT.time + (TT.state === 1 && TT.at ? (performance.now() - TT.at) / 1000 : 0);
+window.addEventListener('message', e => {
+  const d = e.data;
+  if (d && d['x-tiktok-player']) {
+    if (d.type === 'onStateChange') { TT.state = d.value; if (d.value === 1 && !TT.at) TT.at = performance.now(); }
+    if (d.type === 'onCurrentTime' && d.value) {
+      TT.time = d.value.currentTime; TT.at = performance.now();
+      if (d.value.duration && !TT.dur) { TT.dur = d.value.duration; if (S.plat === 'tiktok' && !S.busy) { syncSource(); showMeta(`${S.title} · ${U.fmt(TT.dur)} · TikTok`); } }
+    }
+  } else if (typeof d === 'string' && /instagram\.com$/.test(e.origin) && d.includes('MEASURE')) {
+    try { const h = JSON.parse(d).details.height; if (h > 200 && S.plat === 'instagram') $('#ytWrap').style.height = h + 'px'; } catch (_) {}
+  }
+});
+async function loadLive(L) {
+  if (S.yt) { S.yt.destroy(); S.yt = null; }
+  Object.assign(TT, { state: -1, time: 0, dur: 0, at: 0 });
+  let id = L.id, title = '';
+  if (L.plat === 'tiktok') {
+    try {                                       // short links + the video's caption for the folder name
+      const r = await fetch('/api/link?url=' + encodeURIComponent(L.url || ''));
+      const j = await r.json();
+      if (j.id) id = j.id;
+      title = (j.title || '').replace(/#[^\s#]+/g, '').replace(/\s+/g, ' ').trim() || (j.author ? 'TikTok by @' + j.author : '');
+    } catch (_) {}
+    if (!id) throw new Error('Couldn’t open that TikTok link. Try the full link (tiktok.com/@user/video/…).');
+    title = title || 'TikTok ' + id;
+    S.ytUrl = L.url && /\/video\//.test(L.url) ? L.url : 'https://www.tiktok.com/video/' + id;
+  } else {
+    title = L.user ? `Instagram reel by @${L.user}` : 'Instagram reel ' + id;
+    S.ytUrl = `https://www.instagram.com/${L.kind}/${id}/`;
+  }
+  const src = L.plat === 'tiktok'
+    ? `https://www.tiktok.com/player/v1/${id}?controls=1&progress_bar=1&music_info=0&description=0&rel=0&native_context_menu=0&closed_caption=0&loop=0`
+    : `https://www.instagram.com/${L.kind}/${id}/embed/`;
+  const w = $('#ytWrap');
+  w.className = 'live ' + L.plat; w.style.height = '';
+  w.innerHTML = `<iframe src="${src}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
+  S.ytId = L.plat + ':' + id; S.plat = L.plat; S.live = true;
+  S.title = title;
+  $('#folderName').value = U.folderName(S.title);
+  showMeta(`${S.title} · ${L.plat === 'tiktok' ? 'TikTok' : 'Instagram'}`);
+}
+
 async function loadYouTube() {
-  const url = $('#ytSrcUrl').value.trim(), id = ytIdFrom(url);
-  if (!id) return toast('That doesn’t look like a YouTube link.');
-  if (S.busy || id === S.ytId) return;
+  const url = $('#ytSrcUrl').value.trim(), L = linkFrom(url);
+  if (!L) return toast('Paste a YouTube, TikTok or Instagram link.');
+  const key = L.plat + ':' + (L.id || L.url);
+  if (S.busy || key === S.linkKey) return;
   resetResult(true);
   const btn = $('#ytSrcBtn'); btn.disabled = true; btn.textContent = 'Loading…';
   try {
+    S.linkKey = key;
+    if (L.plat !== 'youtube') {
+      await loadLive(L);
+      syncSource(); syncClean(); $('#goBtn').focus({ preventScroll: true });
+      btn.disabled = false; btn.textContent = 'Load';
+      return;
+    }
+    const id = L.id;
     await loadYtApi();
-    if (S.yt) { S.yt.destroy(); S.yt = null; $('#ytWrap').innerHTML = '<div id="ytPlayer"></div>'; }
+    if (S.yt) S.yt.destroy();
+    S.yt = null; S.live = false; S.plat = 'youtube';
+    $('#ytWrap').className = ''; $('#ytWrap').style.height = '';
+    $('#ytWrap').innerHTML = '<div id="ytPlayer"></div>';
     $('#ytWrap').classList.remove('hidden');
     S.ytId = id; S.ytUrl = 'https://www.youtube.com/watch?v=' + id;
     await new Promise(res => {
@@ -175,23 +251,26 @@ async function loadYouTube() {
     syncSource(); syncClean();
     $('#goBtn').focus({ preventScroll: true });
   } catch (e) {
+    S.linkKey = null;
     toast('Couldn’t load that video: ' + e.message);
   }
   btn.disabled = false; btn.textContent = 'Load';
 }
 $('#ytSrcBtn').addEventListener('click', loadYouTube);
 $('#ytSrcUrl').addEventListener('keydown', e => { if (e.key === 'Enter') loadYouTube(); });
-$('#ytSrcUrl').addEventListener('paste', () => setTimeout(() => { if (ytIdFrom($('#ytSrcUrl').value)) loadYouTube(); }, 30));
+$('#ytSrcUrl').addEventListener('paste', () => setTimeout(() => { if (linkFrom($('#ytSrcUrl').value)) loadYouTube(); }, 30));
 
 // Tab capture: the browser records this tab, we crop to the player
 const cap = { stream: null, vid: null, crop: false };
-async function startCapture() {
+async function startCapture(audio) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia)
-    throw new Error('This browser can’t record the YouTube player. Use Chrome or Edge on a computer, or download the video and upload it.');
+    throw new Error(S.live
+      ? 'This only works on a computer in Chrome or Edge. On a phone: save or screen-record the video, then upload it.'
+      : 'This browser can’t record the YouTube player. Use Chrome or Edge on a computer, or download the video and upload it.');
   const frame = $('#ytWrap iframe');
   const stream = await navigator.mediaDevices.getDisplayMedia({
-    video: { displaySurface: 'browser', frameRate: 30 }, audio: false,
-    preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude',
+    video: { displaySurface: 'browser', frameRate: 30 }, audio: !!audio,
+    preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude', systemAudio: 'exclude',
   });
   const track = stream.getVideoTracks()[0];
   const surface = track.getSettings().displaySurface;
@@ -203,7 +282,7 @@ async function startCapture() {
   const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = stream;
   await v.play();
   cap.stream = stream; cap.vid = v;
-  await ytPrime();
+  if (!S.live) await ytPrime();
 }
 // True when the captured player is (almost) completely black
 function isBlack() {
@@ -358,11 +437,11 @@ function seek(t) {
   });
 }
 function drawSrc(ctx, w, h) {
-  if (S.src === 'yt') { const [x, y, rw, rh] = ytRect(); ctx.drawImage(cap.vid, x, y, rw, rh, 0, 0, w, h); }
+  if (S.src === 'yt') { const [x, y, rw, rh] = S.box || ytRect(); ctx.drawImage(cap.vid, x, y, rw, rh, 0, 0, w, h); }
   else ctx.drawImage(video, 0, 0, w, h);
 }
 function srcSize() {
-  if (S.src === 'yt') { const r = ytRect(); return [Math.round(r[2]), Math.round(r[3])]; }
+  if (S.src === 'yt') { const r = S.box || ytRect(); return [Math.round(r[2]), Math.round(r[3])]; }
   return [video.videoWidth, video.videoHeight];
 }
 function grab(maxW) {
@@ -437,6 +516,144 @@ async function runShots(onProgress) {
     stopCapture();
   }
   onProgress(1, `✓ ${S.frames.length} screenshots`);
+}
+
+/* ---------- live: TikTok / Instagram, recorded while they play ---------- */
+const AC = window.AudioContext || window.webkitAudioContext;
+// Records the shared tab's sound as 16 kHz mono. Only keeps sound while .on is true.
+function startPcm(stream, SR) {
+  const ac = new AC();
+  const src = ac.createMediaStreamSource(stream), sp = ac.createScriptProcessor(4096, 1, 1);
+  const ratio = ac.sampleRate / SR, chunks = [];
+  let pos = 0, total = 0, lvl = 0;
+  const r = { on: false, base: 0, level: () => lvl };
+  sp.onaudioprocess = e => {
+    const x = e.inputBuffer.getChannelData(0);
+    let q = 0; for (let i = 0; i < x.length; i += 8) q += x[i] * x[i];
+    lvl = Math.sqrt(q / (x.length / 8));
+    if (!r.on) { pos = 0; return; }
+    const out = new Float32Array(Math.ceil((x.length - pos) / ratio));
+    let k = 0;
+    for (; pos < x.length && k < out.length; pos += ratio, k++) out[k] = x[Math.floor(pos)];
+    pos -= x.length; total += k;
+    chunks.push(out.subarray(0, k));
+  };
+  src.connect(sp); sp.connect(ac.destination);
+  ac.resume();
+  r.stop = () => {
+    try { sp.disconnect(); src.disconnect(); ac.close(); } catch (_) {}
+    const d = new Float32Array(total); let o = 0;
+    for (const c of chunks) { d.set(c, o); o += c.length; }
+    return d;
+  };
+  return r;
+}
+// Instagram's player has a header and likes bar. The video sits in a box with black side bars: find it.
+function detectBox() {
+  const [x, y, w, h] = ytRect();
+  const W = 120, H = Math.max(10, Math.round(W * h / w));
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(cap.vid, x, y, w, h, 0, 0, W, H);
+  const d = g.getImageData(0, 0, W, H).data;
+  const L = (i, j) => { const k = (j * W + i) * 4; return d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11; };
+  const xl = Math.round(W * 0.04), xr = W - 1 - xl;
+  let best = [0, 0], r0 = -1;
+  for (let j = 0; j <= H; j++) {
+    const dark = j < H && L(xl, j) < 30 && L(xr, j) < 30;
+    if (dark && r0 < 0) r0 = j;
+    if (!dark && r0 >= 0) { if (j - r0 > best[1] - best[0]) best = [r0, j]; r0 = -1; }
+  }
+  if (best[1] - best[0] < H * 0.3) return null;
+  let c0 = W, c1 = -1;
+  for (let j = best[0]; j < best[1]; j += 2) for (let i = 0; i < W; i++) if (L(i, j) > 30) { if (i < c0) c0 = i; if (i > c1) c1 = i; }
+  if (c1 - c0 < W * 0.2) { c0 = 0; c1 = W - 1; }
+  const k = 1;   // keep a hair inside the edges
+  return [x + w * (c0 + k) / W, y + h * (best[0] + k) / H, w * (c1 - c0 + 1 - 2 * k) / W, h * (best[1] - best[0] - 2 * k) / H];
+}
+function rebuildGrid() {
+  $('#grid').innerHTML = '';
+  S.frames.forEach((f, i) => addThumb(f, i));
+  if (!S.frames.length) $('#gridHead').classList.add('hidden');
+  refresh();
+}
+// Waits for the person to press play, then grabs screenshots (and records the sound) in real time.
+// Returns the recorded audio (or null).
+async function runLive(wantShots, wantTrans, onShots, onTrans) {
+  const maxW = +$('#maxW').value, isTT = S.plat === 'tiktok', SR = 16000;
+  const atrack = cap.stream.getAudioTracks()[0];
+  const rec = wantTrans && atrack ? startPcm(new MediaStream([atrack]), SR) : null;
+  if (wantTrans && !atrack) onTrans(0, 'No sound shared (turn on “Also share tab audio”)');
+  await nextFrame(cap.vid); await sleep(300);
+  S.box = S.plat === 'instagram' ? detectBox() : null;
+  const msg = 'Now press ▶ on the video';
+  if (wantShots) onShots(0, msg);
+  if (rec) onTrans(0, msg);
+  toast('Now press ▶ on the video. Unreel records it while it plays.');
+  $('#ytWrap').classList.add('waiting');
+
+  // 1) wait for play
+  const startSig = signature(), t0wait = performance.now();
+  while (!S.cancel && !S.finish) {
+    await nextFrame(cap.vid);
+    if (isTT ? TT.state === 1 : diff(signature(), startSig) > 6 || (rec && rec.level() > 0.01)) break;
+    if (performance.now() - t0wait > 300000) throw new Error('The video never started. Press ▶ on it after sharing the tab.');
+    await sleep(60);
+  }
+  $('#ytWrap').classList.remove('waiting');
+  const wall0 = performance.now();
+  const now = isTT ? ttNow : () => (performance.now() - wall0) / 1000;
+  if (rec) { rec.base = Math.max(0, now()); rec.on = true; }
+
+  // 2) record while it plays
+  const sens = +$('#sens').value, thr = 30 * (1 - sens / 100) + 2;
+  const every = S.mode === 'interval' ? Math.max(0.5, +$('#interval').value || 3) : S.mode === 'count' ? 0.5 : 0;
+  let last = null, lastT = -1e9, prevT = -1, nextT = 0, prevSig = null, lastMove = 0, lastSound = 0;
+  while (!S.cancel && !S.finish) {
+    await nextFrame(cap.vid);
+    const t = now();
+    if (isTT && (TT.state === 0 || (TT.dur && t >= TT.dur - 0.08))) break;
+    if (t - prevT < 0.25) { await sleep(30); continue; }
+    prevT = t;
+    const sig = signature();
+    if (!prevSig || diff(sig, prevSig) > 1.2) lastMove = t;
+    prevSig = sig;
+    if (rec && rec.level() > 0.004) lastSound = t;
+    // Instagram doesn't say when it ends: stop when picture and sound have both been still for a while
+    if (!isTT && t > 3 && t - Math.max(lastMove, lastSound) > 2.5) break;
+    if (t > 1800) break;
+    if (wantShots) {
+      let take;
+      if (every) { take = t >= nextT; if (take) while (nextT <= t) nextT += every; }
+      else take = !last || t - lastT >= 20 || (t - lastT >= 0.8 && diff(sig, last) > thr);
+      if (take && S.frames.length < MAX_FRAMES * (S.mode === 'count' ? 4 : 1)) { await addFrame(t, maxW); last = sig; lastT = t; }
+    }
+    const dur = isTT ? TT.dur : 0, p = dur ? Math.min(1, t / dur) : 1 - Math.exp(-t / 45);
+    if (wantShots) onShots(p * 0.98, `${S.frames.length} so far · ${U.fmt(t)}${dur ? ' of ' + U.fmt(dur) : ''}`);
+    if (rec) onTrans(p * 0.5, `Listening… ${U.fmt(t)}`);
+  }
+  const pcm = rec ? rec.stop() : null;
+
+  // 3) tidy up: drop what came after the end (Instagram's "watch again" screen), pick N for Exact count
+  if (!isTT && !S.finish && lastSound > 0) {
+    const cut = lastSound + 0.5, keep = S.frames.filter(f => f.t <= cut);
+    S.frames.filter(f => f.t > cut).forEach(f => URL.revokeObjectURL(f.url));
+    if (keep.length) S.frames = keep;
+  }
+  if (S.mode === 'count' && S.frames.length) {
+    const n = Math.max(1, Math.round(+$('#count').value || 20));
+    const endT = S.frames[S.frames.length - 1].t, pick = new Set();
+    for (let i = 0; i < n; i++) {
+      const want = endT * (i + 0.5) / n;
+      let b = 0; S.frames.forEach((f, j) => { if (Math.abs(f.t - want) < Math.abs(S.frames[b].t - want)) b = j; });
+      pick.add(b);
+    }
+    S.frames.forEach((f, j) => { if (!pick.has(j)) URL.revokeObjectURL(f.url); });
+    S.frames = S.frames.filter((f, j) => pick.has(j));
+  }
+  rebuildGrid();
+  if (!isTT) TT.dur = Math.max(TT.dur || 0, now());
+  return pcm ? { data: pcm, base: rec.base, SR } : null;
 }
 
 function addThumb(f, i) {
@@ -520,11 +737,17 @@ async function runTranscript(onProgress) {
 
   const [a, b] = S.duration ? getRange() : [0, decoded.duration];
   const s0 = Math.floor(a * SR), s1 = Math.min(data.length, Math.floor(b * SR));
+  await transcribePcm(data, SR, s0, s1, 0, 'Auto (Whisper)', (f, t) => onProgress(0.1 + 0.9 * f, t));
+}
+
+// 16 kHz mono audio → 2-minute WAV parts → /api/transcribe → transcript. base = video time of sample 0.
+async function transcribePcm(data, SR, s0, s1, base, source, report) {
+  const lang = $('#lang').value, key = $('#groqKey').value.trim();
   const CH = 120 * SR;                               // 2 min ≈ 3.8 MB (fits Vercel's 4.5 MB limit)
   const total = Math.ceil((s1 - s0) / CH);
   const segs = [];
   for (let i = s0, n = 0; i < s1 && !S.cancel; i += CH, n++) {
-    onProgress(0.1 + 0.9 * n / total, `Writing down every word… part ${n + 1} of ${total}`);
+    report(n / total, `Writing down every word… part ${n + 1} of ${total}`);
     const slice = data.subarray(i, Math.min(i + CH, s1));
     if (U.rms(slice) < 0.002) continue;               // skip silence
     const r = await fetch('/api/transcribe' + (lang ? '?lang=' + lang : ''), {
@@ -534,13 +757,12 @@ async function runTranscript(onProgress) {
     });
     const j = await r.json().catch(() => ({ error: 'Transcription server not reachable.' }));
     if (!r.ok || j.error) throw new Error(j.error || 'Transcription failed.');
-    const offset = i / SR;
+    const offset = base + i / SR;
     (j.segments || []).forEach(s => { const t = (s.text || '').trim(); if (t) segs.push({ start: s.start + offset, end: s.end + offset, text: t }); });
   }
-  const w = setTranscript(segs, '', 'Auto (Whisper)');
-  onProgress(1, w ? `✓ ${w.toLocaleString()} words` : 'No speech found');
+  const w = setTranscript(segs, '', source);
+  report(1, w ? `✓ ${w.toLocaleString()} words` : 'No speech found');
 }
-
 // Upload a transcript file → put it in the paste box
 $('#tFile').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
@@ -566,7 +788,7 @@ function resetResult(clearAll) {
 
 async function run() {
   if (!hasVideo() || S.busy) return;
-  const wantShots = $('#wantShots').checked, wantTrans = $('#wantTrans').checked;
+  let wantShots = $('#wantShots').checked, wantTrans = $('#wantTrans').checked;
   if (!wantShots && !wantTrans) return toast('Pick screenshots, transcript, or both.');
   resetResult(true);
   S.busy = true; S.cancel = false; S.blackRun = 0;
@@ -587,6 +809,37 @@ async function run() {
   stepUI('stepShots', wantShots ? 'run' : 'skip', wantShots ? 'Starting…' : 'Skipped');
   stepUI('stepTrans', wantTrans ? 'run' : 'skip', wantTrans ? 'Waiting…' : 'Skipped');
   paint();
+
+  // TikTok / Instagram: record the tab (picture + sound) while the person plays the video
+  if (S.src === 'yt' && S.live) {
+    S.finish = false; $('#cancelBtn').textContent = 'Finish';
+    let rec = null, failed = false;
+    try {
+      await startCapture(wantTrans);
+      rec = await runLive(wantShots, wantTrans,
+        (p, t) => { prog.shots = p; stepUI('stepShots', 'run', t); paint(); },
+        (p, t) => { prog.trans = p; stepUI('stepTrans', 'run', t); paint(); });
+    } catch (e) {
+      failed = true;
+      const msg = e.name === 'NotAllowedError' ? 'Tab sharing was cancelled' : e.message === BLACK_HELP ? 'The recording came out black' : e.message;
+      if (wantShots) stepUI('stepShots', 'err', msg);
+      if (wantTrans) { stepUI('stepTrans', 'err', 'Couldn’t get it'); tStatus(e.message, true); }
+      if (e.message === BLACK_HELP) toast(BLACK_HELP);
+    } finally { stopCapture(); S.box = null; $('#ytWrap').classList.remove('waiting'); }
+    if (!failed && wantShots) stepUI('stepShots', S.frames.length ? 'ok' : 'err', S.frames.length ? `✓ ${S.frames.length} screenshots` : 'No screenshots');
+    prog.shots = wantShots ? 1 : null; paint();
+    if (!failed && wantTrans) {
+      try {
+        if (!rec || U.rms(rec.data) < 0.0005) throw new Error('No sound was recorded. When your browser asks to share the tab, keep “Also share tab audio” turned on.');
+        await transcribePcm(rec.data, rec.SR, 0, rec.data.length, rec.base, 'Tab audio (Whisper)',
+          (f, t) => { prog.trans = 0.5 + 0.5 * f; stepUI('stepTrans', 'run', t); paint(); });
+        stepUI('stepTrans', 'ok', $('#stepTrans span').textContent);
+      } catch (e) { stepUI('stepTrans', 'err', 'Couldn’t get it'); tStatus(e.message, true); }
+    }
+    prog.trans = wantTrans ? 1 : null; paint();
+    wantShots = wantTrans = false;          // skip the normal paths below
+    $('#cancelBtn').textContent = 'Stop';
+  }
 
   // YouTube: the tab recording must start right away (the browser only allows it straight after a click)
   if (wantShots && S.src === 'yt') {
@@ -626,7 +879,7 @@ async function run() {
   if (ok) $('#zipBtn').focus({ preventScroll: true });
 }
 $('#goBtn').addEventListener('click', run);
-$('#cancelBtn').addEventListener('click', () => { S.cancel = true; });
+$('#cancelBtn').addEventListener('click', () => { if (S.src === 'yt' && S.live && !S.finish) S.finish = true; else S.cancel = true; });
 
 /* ---------- 4. export ---------- */
 function refresh() {
