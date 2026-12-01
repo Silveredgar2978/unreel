@@ -596,22 +596,20 @@ async function runLive(wantShots, wantTrans, onShots, onTrans) {
   const atrack = cap.stream.getAudioTracks()[0];
   const rec = wantTrans && atrack ? startPcm(new MediaStream([atrack]), SR) : null;
   if (wantTrans && !atrack) onTrans(0, 'No sound shared (turn on “Also share tab audio”)');
-  const msg = 'Now press ▶ on the video';
+  const msg = 'Waiting for ▶';
   if (wantShots) onShots(0, msg);
   if (rec) onTrans(0, msg);
   $('#ytWrap').classList.add('waiting');
-  recBar(true, 'Press ▶ on the video to start', true); recWarn(); $('#rbFinish').textContent = 'Cancel';
-  // put the player right under the header, then (Instagram) line up the video part itself
-  const head = () => $('.top').getBoundingClientRect().bottom + 8;
-  scrollTo({ top: $('#ytWrap').getBoundingClientRect().top + scrollY - head(), behavior: 'smooth' });
-  await sleep(800);                                  // let the scroll finish before looking at the player
+  recTip('Press ▶ on the video to start.', 'strong');
+  await sleep(500);                                  // the page scrolled to the player in run()
   await nextFrame(cap.vid); await sleep(200);
   S.box = S.plat === 'instagram' ? detectBox() : null;
-  if (S.box) {
+  if (S.box) {                                       // Instagram: line up the video part itself under the header
     const R = ytRect(), r = $('#ytWrap iframe').getBoundingClientRect();
-    scrollBy({ top: r.top + r.height * (S.box[1] - R[1]) / R[3] - head(), behavior: 'smooth' });
-    await sleep(600); await nextFrame(cap.vid);
+    scrollBy({ top: r.top + r.height * (S.box[1] - R[1]) / R[3] - headBottom() });
+    await sleep(150); await nextFrame(cap.vid);
   }
+  pin(true);                                         // from here the player stays put, even if the page scrolls
 
   // 1) wait for play
   let startSig = signature(), wasSeen = true;
@@ -620,7 +618,8 @@ async function runLive(wantShots, wantTrans, onShots, onTrans) {
     await nextFrame(cap.vid);
     // scrolling moves the picture: only compare while the player is fully on screen
     const seen = playerVisible();
-    recWarn(seen ? '' : 'The whole video has to fit on screen. Scroll a bit, or zoom out (Ctrl/⌘ −).');
+    if (!seen) recTip('Make the window taller or zoom out (Ctrl/⌘ −) so the whole video fits.', 'warn');
+    else if (!wasSeen) recTip('Press ▶ on the video to start.', 'strong');
     if (!seen) { wasSeen = false; await sleep(80); continue; }
     if (!wasSeen) { wasSeen = true; await sleep(300); startSig = signature(); continue; }
     if (isTT ? TT.state === 1 : diff(signature(), startSig) > 6 || (rec && rec.level() > 0.01)) break;
@@ -628,7 +627,7 @@ async function runLive(wantShots, wantTrans, onShots, onTrans) {
     await sleep(60);
   }
   $('#ytWrap').classList.remove('waiting');
-  recBar(true, 'Recording'); $('#rbFinish').textContent = 'Finish';
+  recTip('Keep this tab open until it’s done.');
   const wall0 = performance.now();
   const now = isTT ? ttNow : () => (performance.now() - wall0) / 1000;
   if (rec) { rec.base = Math.max(0, now()); rec.on = true; }
@@ -644,7 +643,7 @@ async function runLive(wantShots, wantTrans, onShots, onTrans) {
     if (t - prevT < 0.25) { await sleep(30); continue; }
     if (performance.now() - wall0 < 600) { await sleep(30); continue; }   // play button still fading out
     const seen = playerVisible();
-    recWarn(seen ? '' : 'Scroll back: the whole video has to be on screen. Screenshots are paused.');
+    recTip(seen ? 'Keep this tab open until it’s done.' : 'Make the window taller or zoom out (Ctrl/⌘ −) so the whole video fits.', seen ? '' : 'warn');
     if (!seen) { if (rec && rec.level() > 0.004) lastSound = t; lastMove = t; prevT = t; prevSig = null; await sleep(60); continue; }
     prevT = t;
     const sig = signature();
@@ -813,29 +812,50 @@ function stepUI(id, state, text) {
   const el = $('#' + id);
   el.className = 'pstep ' + state;          // '', 'run', 'ok', 'err', 'skip'
   el.querySelector('span').textContent = text || '';
-  if (state === 'run' && text && (id === 'stepShots' || !$('#wantShots').checked)) $('#rbText').textContent = text;
 }
-// Floating status bar for link videos: progress + what not to do
-function recBar(on, title, waiting) {
-  const b = $('#recBar');
-  b.classList.toggle('hidden', !on);
-  if (title) $('#rbTitle').textContent = title;
-  b.classList.toggle('waiting', !!waiting);
+/* ---------- link videos: keep the player on screen while it records ---------- */
+const headBottom = () => $('.top').getBoundingClientRect().bottom + 8;
+function recTip(text, kind) {
+  const t = $('#recTip');
+  t.textContent = text || ''; t.className = 'rectip' + (text ? '' : ' hidden') + (kind ? ' ' + kind : '');
 }
-function recWarn(msg) {
-  $('#recBar').classList.toggle('warn', !!msg);
-  $('#rbTip').textContent = msg || (S.live ? 'Keep the video on screen, stay on this tab, and don’t pause it. Sound is recorded silently.' : 'Keep the video on screen and stay on this tab until it’s done.');
+// Move the progress right under the player and scroll so both are on screen
+const progHome = {};
+function liveLayout(on) {
+  const p = $('#progress');
+  if (on) {
+    if (!progHome.parent) { progHome.parent = p.parentNode; progHome.next = p.nextSibling; }
+    $('#ytWrap').after(p);
+    scrollTo({ top: $('#ytWrap').getBoundingClientRect().top + scrollY - headBottom(), behavior: 'smooth' });
+  } else {
+    pin(false); recTip('');
+    if (progHome.parent) { progHome.parent.insertBefore(p, progHome.next); progHome.parent = null; }
+  }
 }
-$('#rbFinish').addEventListener('click', () => $('#cancelBtn').click());
-// Is the part of the player we record fully on screen (not under the header or the status bar)?
+// Pin the player where it is: the page can still scroll, the video doesn't move (no animation)
+function pin(on) {
+  const w = $('#ytWrap'), hold = $('#ytHold');
+  if (on && !hold) {
+    const r = w.getBoundingClientRect(), h = document.createElement('div');
+    h.id = 'ytHold'; h.style.cssText = `height:${r.height}px;margin-top:14px`;
+    w.before(h);
+    pin.css = w.style.cssText; pin.w = r.width;
+    Object.assign(w.style, { position: 'fixed', top: r.top + 'px', left: r.left + 'px', width: r.width + 'px', height: r.height + 'px', margin: '0', maxWidth: 'none', zIndex: 5 });
+    pin.fit = () => { const b = h.getBoundingClientRect(); w.style.left = b.left + (b.width - pin.w) / 2 + 'px'; };
+    addEventListener('resize', pin.fit);
+  } else if (!on && hold) {
+    hold.remove(); w.style.cssText = pin.css || '';
+    removeEventListener('resize', pin.fit);
+  }
+}
+// Is the part of the player we record fully on screen (not under the header)?
 function playerVisible() {
   const f = $('#ytWrap iframe'); if (!f) return true;
   const r = f.getBoundingClientRect();
   let top = r.top, bot = r.bottom;
   if (S.box && cap.vid) { const R = ytRect(); top = r.top + r.height * (S.box[1] - R[1]) / R[3]; bot = top + r.height * S.box[3] / R[3]; }
   const head = $('.top').getBoundingClientRect().bottom;
-  const bar = $('#recBar'), foot = bar.classList.contains('hidden') ? innerHeight : bar.getBoundingClientRect().top;
-  return top >= head - 1 && bot <= foot + 1 && r.left >= -1 && r.right <= innerWidth + 1;
+  return top >= head - 1 && bot <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1;
 }
 function resetResult(clearAll) {
   if (S.busy) return;
@@ -867,7 +887,7 @@ async function run() {
     for (const k in prog) if (prog[k] != null) { sum += prog[k] * weight[k]; tot += weight[k]; }
     shown = Math.max(shown, sum / tot);                  // never goes backwards
     // Shown progress runs ahead at the start and slows near the end: feels quicker
-    $('#pfill').style.width = $('#rbFill').style.width = ((1 - Math.pow(1 - shown, 1.3)) * 100).toFixed(1) + '%';
+    $('#pfill').style.width = ((1 - Math.pow(1 - shown, 1.3)) * 100).toFixed(1) + '%';
   };
   if (S.src === 'file') setTimeout(() => $('#progress').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
   stepUI('stepShots', wantShots ? 'run' : 'skip', wantShots ? 'Starting…' : 'Skipped');
@@ -877,7 +897,7 @@ async function run() {
   // TikTok / Instagram: record the tab (picture + sound) while the person plays the video
   if (S.src === 'yt' && S.live) {
     S.finish = false; $('#cancelBtn').textContent = 'Finish';
-    recBar(true, 'Starting…', true); recWarn(); $('#rbFinish').textContent = 'Finish';
+    liveLayout(true);
     let rec = null, failed = false;
     try {
       await startCapture(wantTrans);
@@ -890,7 +910,7 @@ async function run() {
       if (wantShots) stepUI('stepShots', 'err', msg);
       if (wantTrans) { stepUI('stepTrans', 'err', 'Couldn’t get it'); tStatus(e.message, true); }
       if (e.message === BLACK_HELP) toast(BLACK_HELP);
-    } finally { stopCapture(); S.box = null; $('#ytWrap').classList.remove('waiting'); recBar(true, wantTrans ? 'Writing the transcript' : 'Finishing'); $('#recBar').classList.remove('warn'); $('#rbTip').textContent = 'Recording done. You can scroll and switch tabs now.'; }
+    } finally { stopCapture(); S.box = null; $('#ytWrap').classList.remove('waiting'); pin(false); recTip(''); }
     if (!failed && wantShots) stepUI('stepShots', S.frames.length ? 'ok' : 'err', S.frames.length ? `✓ ${S.frames.length} screenshots` : 'No screenshots');
     prog.shots = wantShots ? 1 : null; paint();
     if (!failed && wantTrans) {
@@ -908,8 +928,8 @@ async function run() {
 
   // YouTube: the tab recording must start right away (the browser only allows it straight after a click)
   if (wantShots && S.src === 'yt') {
-    recBar(true, 'Taking screenshots'); recWarn(); $('#rbFinish').textContent = 'Stop';
-    try { await startCapture(); }
+    liveLayout(true);
+    try { await startCapture(); await sleep(400); pin(true); recTip('Keep this tab open until it’s done.'); }
     catch (e) {
       stepUI('stepShots', 'err', e.name === 'NotAllowedError' ? 'Tab sharing was cancelled' : e.message);
       prog.shots = 1; paint();
@@ -934,7 +954,7 @@ async function run() {
     : Promise.resolve();
 
   await Promise.all([shots, trans]);
-  recBar(false);
+  liveLayout(false);
   S.busy = false;
   $('#cancelBtn').classList.add('hidden');
   $('#tool').classList.remove('working');
