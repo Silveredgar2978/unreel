@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261206">
+<link rel="stylesheet" href="style.css?v=20261207">
 <meta name="google-adsense-account" content="ca-pub-1134238138616567">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1134238138616567" crossorigin="anonymous"></script>
 <link rel="canonical" href="https://www.useunreel.com/">
@@ -147,6 +147,7 @@
 
     <!-- progress -->
     <div class="progress hidden" id="progress">
+      <p class="rectip hidden" id="recTip"></p>
       <div class="pbar"><i id="pfill"></i></div>
       <div class="steps">
         <div class="pstep" id="stepShots"><i></i><b>Screenshots</b><span></span></div>
@@ -198,12 +199,6 @@
 </main>
 
 <footer>UNREEL · video in, folder out · <a href="/guides/">Guides</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></footer>
-<!-- floating status while a link video is being recorded: progress + what not to do -->
-<div class="recbar hidden" id="recBar" role="status">
-  <div class="rb-top"><i class="rb-dot"></i><b id="rbTitle">Recording</b><span id="rbText"></span><button class="btn small ghost" id="rbFinish">Finish</button></div>
-  <div class="rb-bar"><i id="rbFill"></i></div>
-  <p id="rbTip">Keep the video on screen, stay on this tab, and don’t pause it.</p>
-</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -217,7 +212,7 @@ window.UNREEL_ADS = {
 };
 </script>
 <script src="ads.js"></script>
-<script src="lib.js?v=20261206"></script>
-<script src="app.js?v=20261206"></script>
+<script src="lib.js?v=20261207"></script>
+<script src="app.js?v=20261207"></script>
 </body>
 </html>
