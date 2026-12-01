@@ -593,13 +593,15 @@ async function runLive(wantShots, wantTrans, onShots, onTrans) {
   const atrack = cap.stream.getAudioTracks()[0];
   const rec = wantTrans && atrack ? startPcm(new MediaStream([atrack]), SR) : null;
   if (wantTrans && !atrack) onTrans(0, 'No sound shared (turn on “Also share tab audio”)');
-  await nextFrame(cap.vid); await sleep(300);
-  S.box = S.plat === 'instagram' ? detectBox() : null;
   const msg = 'Now press ▶ on the video';
   if (wantShots) onShots(0, msg);
   if (rec) onTrans(0, msg);
-  toast('Now press ▶ on the video. Unreel records it while it plays.');
+  $('#playCue').classList.remove('hidden');
   $('#ytWrap').classList.add('waiting');
+  scrollTo({ top: $('#playCue').getBoundingClientRect().top + scrollY - 90, behavior: 'smooth' });   // below the sticky header
+  await sleep(900);                                  // let the scroll finish before looking at the player
+  await nextFrame(cap.vid); await sleep(200);
+  S.box = S.plat === 'instagram' ? detectBox() : null;
 
   // 1) wait for play
   const startSig = signature(), t0wait = performance.now();
@@ -609,7 +611,7 @@ async function runLive(wantShots, wantTrans, onShots, onTrans) {
     if (performance.now() - t0wait > 300000) throw new Error('The video never started. Press ▶ on it after sharing the tab.');
     await sleep(60);
   }
-  $('#ytWrap').classList.remove('waiting');
+  $('#ytWrap').classList.remove('waiting'); $('#playCue').classList.add('hidden');
   const wall0 = performance.now();
   const now = isTT ? ttNow : () => (performance.now() - wall0) / 1000;
   if (rec) { rec.base = Math.max(0, now()); rec.on = true; }
@@ -638,7 +640,7 @@ async function runLive(wantShots, wantTrans, onShots, onTrans) {
       else take = !last || t - lastT >= 20 || (t - lastT >= 0.8 && diff(sig, last) > thr);
       if (take && S.frames.length < MAX_FRAMES * (S.mode === 'count' ? 4 : 1)) { await addFrame(t, maxW); last = sig; lastT = t; }
     }
-    const dur = isTT ? TT.dur : 0, p = dur ? Math.min(1, t / dur) : 1 - Math.exp(-t / 45);
+    const dur = isTT ? TT.dur : 0, p = dur ? Math.min(1, t / dur) : 1 - Math.exp(-t / 20);
     if (wantShots) onShots(p * 0.98, `${S.frames.length} so far · ${U.fmt(t)}${dur ? ' of ' + U.fmt(dur) : ''}`);
     if (rec) onTrans(p * 0.5, `Listening… ${U.fmt(t)}`);
   }
@@ -710,10 +712,15 @@ async function runTranscript(onProgress) {
   }
   // 2) YouTube captions
   if (S.src === 'yt') {
-    onProgress(0.3, 'Getting captions from YouTube…');
+    // keep the bar moving while YouTube answers, so it never looks stuck
+    let cp = 0.1; onProgress(cp, 'Getting captions from YouTube…');
+    const creep = setInterval(() => { cp += (0.9 - cp) * 0.06; onProgress(cp, 'Getting captions from YouTube…'); }, 200);
     const lang = $('#lang').value;
-    const r = await fetch('/api/youtube?url=' + encodeURIComponent(S.ytUrl) + (lang ? '&lang=' + lang : ''));
-    const j = await r.json().catch(() => ({ error: 'Server not reachable.' }));
+    let r, j;
+    try {
+      r = await fetch('/api/youtube?url=' + encodeURIComponent(S.ytUrl) + (lang ? '&lang=' + lang : ''));
+      j = await r.json().catch(() => ({ error: 'Server not reachable.' }));
+    } finally { clearInterval(creep); }
     if (!r.ok || j.error) throw new Error((j.error || 'Couldn’t get captions.') + ' Tip: on YouTube, open “Show transcript”, copy it, and paste it in More options.');
     const w = setTranscript(j.segments, '', 'YouTube captions' + (j.auto ? ' (auto-generated)' : ''));
     onProgress(1, `✓ ${w.toLocaleString()} words`);
@@ -807,13 +814,16 @@ async function run() {
   $('#zipBtn').disabled = true; $('#doneTitle').textContent = 'Working on it…'; $('.done').classList.remove('ready');
   $('#tool').classList.add('working');
 
-  // overall progress = average of the parts the user asked for
+  // overall progress: screenshots count most, the transcript only a little (it waits until the end)
   const prog = { shots: wantShots ? 0 : null, trans: wantTrans ? 0 : null };
+  const weight = { shots: 1, trans: wantShots ? 0.2 : 1 };
+  let shown = 0;
   const paint = () => {
-    const parts = Object.values(prog).filter(v => v != null);
-    const p = parts.reduce((a, b) => a + b, 0) / parts.length;
+    let sum = 0, tot = 0;
+    for (const k in prog) if (prog[k] != null) { sum += prog[k] * weight[k]; tot += weight[k]; }
+    shown = Math.max(shown, sum / tot);                  // never goes backwards
     // Shown progress runs ahead at the start and slows near the end: feels quicker
-    $('#pfill').style.width = ((1 - Math.pow(1 - p, 1.3)) * 100).toFixed(1) + '%';
+    $('#pfill').style.width = ((1 - Math.pow(1 - shown, 1.3)) * 100).toFixed(1) + '%';
   };
   if (S.src === 'file') setTimeout(() => $('#progress').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
   stepUI('stepShots', wantShots ? 'run' : 'skip', wantShots ? 'Starting…' : 'Skipped');
@@ -835,7 +845,7 @@ async function run() {
       if (wantShots) stepUI('stepShots', 'err', msg);
       if (wantTrans) { stepUI('stepTrans', 'err', 'Couldn’t get it'); tStatus(e.message, true); }
       if (e.message === BLACK_HELP) toast(BLACK_HELP);
-    } finally { stopCapture(); S.box = null; $('#ytWrap').classList.remove('waiting'); }
+    } finally { stopCapture(); S.box = null; $('#ytWrap').classList.remove('waiting'); $('#playCue').classList.add('hidden'); }
     if (!failed && wantShots) stepUI('stepShots', S.frames.length ? 'ok' : 'err', S.frames.length ? `✓ ${S.frames.length} screenshots` : 'No screenshots');
     prog.shots = wantShots ? 1 : null; paint();
     if (!failed && wantTrans) {
