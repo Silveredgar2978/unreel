@@ -208,7 +208,7 @@ async function loadLive(L) {
   w.className = 'live ' + L.plat; w.style.height = '';
   // the whole video must fit on screen while it records (between the header and the status bar)
   w.style.maxWidth = L.plat === 'tiktok' ? Math.max(220, Math.min(340, Math.floor((innerHeight - 260) * 9 / 16))) + 'px' : '';
-  w.innerHTML = `<iframe src="${src}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
+  w.innerHTML = `<iframe src="${src}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen${L.plat === 'instagram' ? ' scrolling="no"' : ''}></iframe>`;
   S.ytId = L.plat + ':' + id; S.plat = L.plat; S.live = true;
   S.title = title;
   $('#folderName').value = U.folderName(S.title);
@@ -604,8 +604,8 @@ async function runLive(wantShots, wantTrans, onShots, onTrans) {
   await sleep(300); await nextFrame(cap.vid); await sleep(200);
   S.box = S.plat === 'instagram' ? detectBox() : null;
   if (S.box) {                                       // Instagram: show only the video part, centered
-    const R = ytRect(), vh = recView.size[1];
-    recView.box = [vh * (S.box[1] - R[1]) / R[3], vh * S.box[3] / R[3]];
+    const R = ytRect(), [vw, vh] = recView.size;
+    recView.box = [vh * (S.box[1] - R[1]) / R[3], vh * S.box[3] / R[3], vw * (S.box[0] - R[0]) / R[2], vw * S.box[2] / R[2]];
     recView.place(); await sleep(150); await nextFrame(cap.vid);
   }
 
@@ -624,7 +624,8 @@ async function runLive(wantShots, wantTrans, onShots, onTrans) {
     if (performance.now() - t0wait > 300000) throw new Error('The video never started. Press ▶ on it after sharing the tab.');
     await sleep(60);
   }
-  recText('Recording…', 'Keep this tab open until it’s done.'); recView(true, 'Finish');
+  funTitle('shots'); recTip('Keep this tab open until it’s done.'); recView(true, 'Finish');
+  if (S.onPlay) S.onPlay();
   const wall0 = performance.now();
   const now = isTT ? ttNow : () => (performance.now() - wall0) / 1000;
   if (rec) { rec.base = Math.max(0, now()); rec.on = true; }
@@ -819,6 +820,20 @@ function recText(title, tip, kind) {
   if (tip != null) { $('#rvTip').textContent = tip; $('#rvTip').className = kind || ''; }
 }
 const recTip = (tip, kind) => recText(null, tip, kind);
+// A little personality while it works: the title changes every few seconds
+const FUN = {
+  shots: ['Unreeling…', 'Rolling film…', 'Spooling frames…', 'Freeze-framing…', 'Snipping stills…', 'Catching the good parts…', 'Developing the film…', 'Flipping through frames…', 'Reeling it in…', 'Picking the best shots…', 'Director’s cut in progress…'],
+  trans: ['Writing it all down…', 'Listening closely…', 'Taking notes…', 'Typing every word…', 'Adding the subtitles…', 'Wrapping it up…'],
+};
+let funTimer = 0;
+function funTitle(kind) {
+  clearInterval(funTimer);
+  if (!kind) return;
+  const list = FUN[kind];
+  let i = Math.floor(Math.random() * list.length);
+  const next = () => recText(list[i++ % list.length]);
+  next(); funTimer = setInterval(next, 3500);
+}
 function recView(on, button) {
   const w = $('#ytWrap'), p = $('#progress');
   if (on && !$('#recPanel')) {
@@ -838,6 +853,7 @@ function recView(on, button) {
     w.classList.add('rec'); document.body.classList.add('recording');
     recView.place(); addEventListener('resize', recView.place);
   } else if (!on && $('#recPanel')) {
+    funTitle(null);
     removeEventListener('resize', recView.place);
     progHome.parent.insertBefore(p, progHome.next);
     ['#recPanel', '#recBack', '#ytHold'].forEach(s => $(s).remove());
@@ -850,12 +866,12 @@ function recView(on, button) {
 recView.place = () => {
   const w = $('#ytWrap'), panel = $('#recPanel'); if (!panel) return;
   const [vw, vh] = recView.size, b = recView.box;          // b = visible part [top, height] inside the player
-  const showTop = b ? b[0] : 0, showH = b ? b[1] : vh;
+  const showTop = b ? b[0] : 0, showH = b ? b[1] : vh, cl = b ? b[2] + 2 : 0, cr = b ? vw - b[2] - b[3] + 2 : 0;
   const pw = 300, gap = 40, side = innerWidth >= vw + gap + pw + 48;
   const left = side ? (innerWidth - vw - gap - pw) / 2 : (innerWidth - vw) / 2;
   const top = side ? (innerHeight - showH) / 2 - showTop : 24 - showTop;
   Object.assign(w.style, { position: 'fixed', left: left + 'px', top: top + 'px', width: vw + 'px', height: vh + 'px', margin: '0', maxWidth: 'none', zIndex: 31,
-    clipPath: b ? `inset(${showTop}px 0 ${vh - showTop - showH}px 0 round 12px)` : '' });
+    clipPath: b ? `inset(${showTop + 2}px ${cr}px ${vh - showTop - showH + 2}px ${cl}px round 12px)` : '' });
   Object.assign(panel.style, side
     ? { left: left + vw + gap + 'px', top: innerHeight / 2 + 'px', width: pw + 'px', transform: 'translateY(-50%)' }
     : { left: left + 'px', top: 24 + showH + 20 + 'px', width: vw + 'px', transform: 'none' });
@@ -892,22 +908,34 @@ async function run() {
   // overall progress: screenshots count most, the transcript only a little (it waits until the end)
   const prog = { shots: wantShots ? 0 : null, trans: wantTrans ? 0 : null };
   const weight = { shots: 1, trans: wantShots ? 0.06 : 1 };
-  // The bar glides toward the real progress every frame (no jumps between screenshots),
-  // a little faster at the start and a little slower near the end.
-  let target = 0, shown = 0, raf = 0;
+  // The bar is driven by time, not by screenshots: it never stops, moves fast at first and keeps
+  // slowing down (speed ∝ what's left), aiming at an estimate of the whole job. It only reaches the
+  // end when everything, transcript included, is done.
   const fill = $('#pfill'); fill.style.transition = 'none'; fill.style.width = '0%';
-  const tick = () => {
-    shown += (target - shown) * 0.05;
-    if (target - shown < 0.0005) shown = target;
-    fill.style.width = ((1 - Math.pow(1 - shown, 1.2)) * 100).toFixed(2) + '%';
-    raf = shown < target ? requestAnimationFrame(tick) : 0;
+  let shown = 0, raf = 0, last = 0, t0 = null, finished = false;
+  const real = () => { let s = 0, n = 0; for (const k in prog) if (prog[k] != null) { s += prog[k] * weight[k]; n += weight[k]; } return n ? s / n : 0; };
+  const estimate = e => {                              // seconds the whole job will take
+    if (S.src === 'yt' && S.live && !TT.dur) return Math.max(60, e * 1.3) + 8;   // Instagram: length unknown
+    const r = real();
+    if (r > 0.08) return e / r;
+    return S.src === 'yt' && S.live ? TT.dur * 1.08 + 6 : S.src === 'yt' ? 40 : Math.max(8, (S.duration || 60) * 0.05);
   };
-  const paint = () => {
-    let sum = 0, tot = 0;
-    for (const k in prog) if (prog[k] != null) { sum += prog[k] * weight[k]; tot += weight[k]; }
-    target = Math.max(target, sum / tot);                // never goes backwards
-    if (!raf) raf = requestAnimationFrame(tick);
+  const tick = now => {
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
+    if (t0 != null) {
+      const e = (now - t0) / 1000, rem = Math.max(estimate(e) - e, 1.5);
+      const cap = finished ? 1 : 0.985, k = finished ? 6 : 1.6 / rem;
+      shown += (cap - shown) * Math.min(1, k * dt);
+      const r = real() * 0.96;                         // catch up if the real work is far ahead
+      if (!finished && r > shown) shown += (r - shown) * Math.min(1, 3 * dt);
+      fill.style.width = (shown * 100).toFixed(2) + '%';
+    }
+    raf = finished && shown > 0.999 ? 0 : requestAnimationFrame(tick);
   };
+  const paint = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  const startClock = () => { if (t0 == null) t0 = performance.now(); paint(); };
+  S.onPlay = startClock;
+  if (!(S.src === 'yt' && S.live)) startClock();      // link videos start the clock when ▶ is pressed
   if (S.src === 'file') setTimeout(() => $('#progress').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
   stepUI('stepShots', wantShots ? 'run' : 'skip', wantShots ? 'Starting…' : 'Skipped');
   stepUI('stepTrans', wantTrans ? 'run' : 'skip', wantTrans ? 'Waiting…' : 'Skipped');
@@ -929,7 +957,11 @@ async function run() {
       if (wantShots) stepUI('stepShots', 'err', msg);
       if (wantTrans) { stepUI('stepTrans', 'err', 'Couldn’t get it'); tStatus(e.message, true); }
       if (e.message === BLACK_HELP) toast(BLACK_HELP);
-    } finally { stopCapture(); S.box = null; recView(false); }
+    } finally {
+      stopCapture(); S.box = null;
+      const f = $('#ytWrap iframe'); if (f) f.src = f.src;   // stop the player (its sound would come back now)
+      if (!failed && wantTrans) { funTitle('trans'); recTip('Almost done.'); recView(true, 'Stop'); } else recView(false);
+    }
     if (!failed && wantShots) stepUI('stepShots', S.frames.length ? 'ok' : 'err', S.frames.length ? `✓ ${S.frames.length} screenshots` : 'No screenshots');
     prog.shots = wantShots ? 1 : null; paint();
     if (!failed && wantTrans) {
@@ -948,7 +980,7 @@ async function run() {
   // YouTube: the tab recording must start right away (the browser only allows it straight after a click)
   if (wantShots && S.src === 'yt') {
     recView(true, 'Stop'); recText('Getting ready…', 'Pick “This tab” when your browser asks.');
-    try { await startCapture(); recText('Taking screenshots…', 'Keep this tab open until it’s done.'); }
+    try { await startCapture(); funTitle('shots'); recTip('Keep this tab open until it’s done.'); }
     catch (e) {
       stepUI('stepShots', 'err', e.name === 'NotAllowedError' ? 'Tab sharing was cancelled' : e.message);
       prog.shots = 1; paint();
@@ -973,7 +1005,9 @@ async function run() {
     : Promise.resolve();
 
   await Promise.all([shots, trans]);
-  recView(false);
+  finished = true; startClock(); await sleep(450);    // let the bar glide to 100%
+  const inView = !!$('#recPanel');
+  recView(false); S.onPlay = null;
   S.busy = false;
   $('#cancelBtn').classList.add('hidden');
   $('#tool').classList.remove('working');
@@ -981,7 +1015,7 @@ async function run() {
   const ok = S.frames.length || S.segments.length || S.plain;
   $('#doneTitle').textContent = S.cancel ? 'Stopped. Here’s what you have so far' : ok ? 'Your folder is ready' : 'Nothing came out';
   $('.done').classList.toggle('ready', !!ok);
-  if (ok) setTimeout(() => $('.done').scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+  if (ok) setTimeout(() => $('#zipBtn').scrollIntoView({ behavior: inView ? 'instant' : 'smooth', block: 'center' }), inView ? 0 : 80);
   if (ok) $('#zipBtn').focus({ preventScroll: true });
 }
 $('#goBtn').addEventListener('click', run);
