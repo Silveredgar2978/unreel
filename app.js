@@ -578,8 +578,8 @@ function detectBox() {
   }
   if (best[1] - best[0] < H * 0.3) return null;
   let c0 = W, c1 = -1;
-  for (let j = best[0]; j < best[1]; j += 2) for (let i = xl; i <= xr; i++) if (L(i, j) > 30) { if (i < c0) c0 = i; if (i > c1) c1 = i; }
-  if (c1 - c0 < W * 0.2) { c0 = 0; c1 = W - 1; }
+  for (let j = best[0]; j < best[1]; j += 2) for (let i = xl; i <= xr; i++) if (L(i, j) > 8) { if (i < c0) c0 = i; if (i > c1) c1 = i; }
+  if (c1 - c0 < W * 0.5) { c0 = xl; c1 = xr; }      // not sure where the picture ends: keep the full width
   const k = 1;   // keep a hair inside the edges
   return [x + w * (c0 + k) / W, y + h * (best[0] + k) / H, w * (c1 - c0 + 1 - 2 * k) / W, h * (best[1] - best[0] - 2 * k) / H];
 }
@@ -866,12 +866,12 @@ function recView(on, button) {
 recView.place = () => {
   const w = $('#ytWrap'), panel = $('#recPanel'); if (!panel) return;
   const [vw, vh] = recView.size, b = recView.box;          // b = visible part [top, height] inside the player
-  const showTop = b ? b[0] : 0, showH = b ? b[1] : vh, cl = b ? b[2] + 2 : 0, cr = b ? vw - b[2] - b[3] + 2 : 0;
+  const showTop = b ? b[0] : 0, showH = b ? b[1] : vh, cl = b ? 3 : 0, cr = b ? 3 : 0;   // full width (black side bars blend in), just hide the player's border
   const pw = 300, gap = 40, side = innerWidth >= vw + gap + pw + 48;
   const left = side ? (innerWidth - vw - gap - pw) / 2 : (innerWidth - vw) / 2;
   const top = side ? (innerHeight - showH) / 2 - showTop : 24 - showTop;
   Object.assign(w.style, { position: 'fixed', left: left + 'px', top: top + 'px', width: vw + 'px', height: vh + 'px', margin: '0', maxWidth: 'none', zIndex: 31,
-    clipPath: b ? `inset(${showTop + 2}px ${cr}px ${vh - showTop - showH + 2}px ${cl}px round 12px)` : '' });
+    clipPath: b ? `inset(${showTop + 3}px ${cr}px ${vh - showTop - showH + 3}px ${cl}px round 12px)` : '' });
   Object.assign(panel.style, side
     ? { left: left + vw + gap + 'px', top: innerHeight / 2 + 'px', width: pw + 'px', transform: 'translateY(-50%)' }
     : { left: left + 'px', top: 24 + showH + 20 + 'px', width: vw + 'px', transform: 'none' });
