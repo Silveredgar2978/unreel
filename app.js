@@ -225,7 +225,7 @@ async function loadYouTube() {
     if (L.plat !== 'youtube') {
       await loadLive(L);
       syncSource(); syncClean(); $('#goBtn').focus({ preventScroll: true });
-      btn.disabled = false; btn.textContent = 'Load';
+      btn.textContent = 'Load'; syncLoadBtn();
       return;
     }
     const id = L.id;
@@ -255,8 +255,16 @@ async function loadYouTube() {
     S.linkKey = null;
     toast('Couldn’t load that video: ' + e.message);
   }
-  btn.disabled = false; btn.textContent = 'Load';
+  btn.textContent = 'Load'; syncLoadBtn();
 }
+// Load is only clickable when the box has a different link than the one already loaded
+function syncLoadBtn() {
+  const L = linkFrom($('#ytSrcUrl').value);
+  const key = L && L.plat + ':' + (L.id || L.url);
+  $('#ytSrcBtn').disabled = S.busy || !$('#ytSrcUrl').value.trim() || key === S.linkKey;
+}
+$('#ytSrcUrl').addEventListener('input', syncLoadBtn);
+syncLoadBtn();
 $('#ytSrcBtn').addEventListener('click', loadYouTube);
 $('#ytSrcUrl').addEventListener('keydown', e => { if (e.key === 'Enter') loadYouTube(); });
 $('#ytSrcUrl').addEventListener('paste', () => setTimeout(() => { if (linkFrom($('#ytSrcUrl').value)) loadYouTube(); }, 30));
@@ -567,7 +575,7 @@ function detectBox() {
   }
   if (best[1] - best[0] < H * 0.3) return null;
   let c0 = W, c1 = -1;
-  for (let j = best[0]; j < best[1]; j += 2) for (let i = 0; i < W; i++) if (L(i, j) > 30) { if (i < c0) c0 = i; if (i > c1) c1 = i; }
+  for (let j = best[0]; j < best[1]; j += 2) for (let i = xl; i <= xr; i++) if (L(i, j) > 30) { if (i < c0) c0 = i; if (i > c1) c1 = i; }
   if (c1 - c0 < W * 0.2) { c0 = 0; c1 = W - 1; }
   const k = 1;   // keep a hair inside the edges
   return [x + w * (c0 + k) / W, y + h * (best[0] + k) / H, w * (c1 - c0 + 1 - 2 * k) / W, h * (best[1] - best[0] - 2 * k) / H];
@@ -615,6 +623,7 @@ async function runLive(wantShots, wantTrans, onShots, onTrans) {
     const t = now();
     if (isTT && (TT.state === 0 || (TT.dur && t >= TT.dur - 0.08))) break;
     if (t - prevT < 0.25) { await sleep(30); continue; }
+    if (performance.now() - wall0 < 600) { await sleep(30); continue; }   // play button still fading out
     prevT = t;
     const sig = signature();
     if (!prevSig || diff(sig, prevSig) > 1.2) lastMove = t;
