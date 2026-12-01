@@ -1,4 +1,29 @@
 /* Unreel — app logic */
+
+/* ---------- anonymous usage stats (PostHog) ----------
+   Counts what people do (loaded a video, pressed Unreel it, downloaded) so we know what's used.
+   Never sends the video, the link, the transcript or anything personal. No cookies: each visit is anonymous. */
+const PH_KEY = 'phc_v97Tcg255y5yMDzfUB8UfbamkNkGnsKSvHpbyP9GSg25';                                    // PostHog project key (phc_…). Empty = stats off.
+const PH_HOST = 'https://us.i.posthog.com';
+const phQueue = [];
+function track(event, props) {
+  if (!PH_KEY) return;
+  if (window.posthog && window.posthog.capture) window.posthog.capture(event, props || {});
+  else phQueue.push([event, props]);
+}
+if (PH_KEY) {
+  const s = document.createElement('script');
+  s.async = true; s.src = PH_HOST.replace('.i.posthog.com', '-assets.i.posthog.com') + '/static/array.js';
+  s.onload = () => {
+    window.posthog.init(PH_KEY, {
+      api_host: PH_HOST, persistence: 'memory', person_profiles: 'never',
+      autocapture: false, capture_pageview: true, capture_pageleave: true, disable_session_recording: true, ip: false,
+    });
+    phQueue.splice(0).forEach(([e, p]) => window.posthog.capture(e, p || {}));
+  };
+  document.head.appendChild(s);
+}
+const srcName = () => S.src === 'file' ? 'upload' : S.plat;      // upload / youtube / tiktok / instagram
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const video = $('#video');
@@ -112,6 +137,7 @@ async function loadFile(f) {
   $('#folderName').value = U.folderName(S.title);
   syncSource();
   $('#goBtn').focus({ preventScroll: true });
+  track('video_loaded', { source: 'upload', seconds: Math.round(S.duration), mb: Math.round(f.size / 1048576) });
 }
 
 // Enable the button + set the From/To range for whichever source is active
@@ -227,6 +253,7 @@ async function loadYouTube() {
     S.linkKey = key;
     if (L.plat !== 'youtube') {
       await loadLive(L);
+      track('video_loaded', { source: L.plat });
       syncSource(); syncClean(); $('#goBtn').focus({ preventScroll: true });
       btn.textContent = 'Load'; syncLoadBtn();
       return;
@@ -253,6 +280,7 @@ async function loadYouTube() {
     $('#folderName').value = U.folderName(S.title);
     showMeta(`${S.title} · ${U.fmt(S.yt.getDuration())} · YouTube`);
     syncSource(); syncClean();
+    track('video_loaded', { source: 'youtube', seconds: Math.round(S.yt.getDuration()) });
     $('#goBtn').focus({ preventScroll: true });
   } catch (e) {
     S.linkKey = null; S.loadedText = null;
@@ -900,6 +928,8 @@ async function run() {
   if (!wantShots && !wantTrans) return toast('Pick screenshots, transcript, or both.');
   resetResult(true);
   S.busy = true; S.cancel = false; S.blackRun = 0;
+  const runStart = performance.now();
+  track('unreel_started', { source: srcName(), mode: S.mode, screenshots: wantShots, transcript: wantTrans, clean: S.src === 'yt' && !S.live && $('#ytClean').checked });
   $('#goBtn').disabled = true; $('#cancelBtn').classList.remove('hidden');
   $('#progress').classList.remove('hidden'); $('#result').classList.remove('hidden');
   $('#zipBtn').disabled = true; $('#doneTitle').textContent = 'Working on it…'; $('.done').classList.remove('ready');
@@ -1017,6 +1047,13 @@ async function run() {
   $('.done').classList.toggle('ready', !!ok);
   if (ok) setTimeout(() => $('#zipBtn').scrollIntoView({ behavior: inView ? 'instant' : 'smooth', block: 'center' }), inView ? 0 : 80);
   if (ok) $('#zipBtn').focus({ preventScroll: true });
+  track('unreel_finished', {
+    source: srcName(), result: S.cancel ? 'stopped' : ok ? 'ok' : 'nothing',
+    screenshots: S.frames.length, transcript_lines: S.segments.length, transcript: S.tsource || 'none',
+    shots_error: $('#stepShots').classList.contains('err') ? $('#stepShots span').textContent.slice(0, 80) : '',
+    transcript_error: $('#stepTrans').classList.contains('err') ? $('#transStatus').textContent.slice(0, 80) : '',
+    seconds: Math.round((performance.now() - runStart) / 1000), video_seconds: Math.round(S.duration || 0),
+  });
 }
 $('#goBtn').addEventListener('click', run);
 $('#cancelBtn').addEventListener('click', () => { if (S.src === 'yt' && S.live && !S.finish) S.finish = true; else S.cancel = true; });
@@ -1113,6 +1150,7 @@ async function exportZip() {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     toast('Folder downloaded. Unzip it and drop the files into your AI.');
+    track('folder_downloaded', { source: srcName(), as: pack, screenshots: frames.length, transcript: hasTranscript });
   } catch (e) {
     toast('Export failed: ' + e.message);
   }
@@ -1123,7 +1161,7 @@ $('#zipBtn').addEventListener('click', exportZip);
 $('#copyBtn').addEventListener('click', async () => {
   const notes = $('#notes').value.trim();
   const p = 'I’m sharing screenshots and the transcript of a video. Read README_for_AI.md first. It has the full timeline and matches each screenshot to what is being said at that moment.' + (notes ? '\n\n' + notes : '');
-  try { await navigator.clipboard.writeText(p); toast('Prompt copied.'); }
+  try { await navigator.clipboard.writeText(p); toast('Prompt copied.'); track('prompt_copied'); }
   catch (_) { toast('Couldn’t copy on this browser.'); }
 });
 
