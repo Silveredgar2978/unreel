@@ -217,7 +217,8 @@ async function loadYouTube() {
   const url = $('#ytSrcUrl').value.trim(), L = linkFrom(url);
   if (!L) return toast('Paste a YouTube, TikTok or Instagram link.');
   const key = L.plat + ':' + (L.id || L.url);
-  if (S.busy || key === S.linkKey) return;
+  if (S.busy) return;
+  S.loadedText = $('#ytSrcUrl').value;
   resetResult(true);
   const btn = $('#ytSrcBtn'); btn.disabled = true; btn.textContent = 'Loading…';
   try {
@@ -252,16 +253,15 @@ async function loadYouTube() {
     syncSource(); syncClean();
     $('#goBtn').focus({ preventScroll: true });
   } catch (e) {
-    S.linkKey = null;
+    S.linkKey = null; S.loadedText = null;
     toast('Couldn’t load that video: ' + e.message);
   }
   btn.textContent = 'Load'; syncLoadBtn();
 }
 // Load is only clickable when the box has a different link than the one already loaded
 function syncLoadBtn() {
-  const L = linkFrom($('#ytSrcUrl').value);
-  const key = L && L.plat + ':' + (L.id || L.url);
-  $('#ytSrcBtn').disabled = S.busy || !$('#ytSrcUrl').value.trim() || key === S.linkKey;
+  const v = $('#ytSrcUrl').value;
+  $('#ytSrcBtn').disabled = S.busy || !v.trim() || v === S.loadedText;
 }
 $('#ytSrcUrl').addEventListener('input', syncLoadBtn);
 syncLoadBtn();
@@ -642,7 +642,7 @@ async function runLive(wantShots, wantTrans, onShots, onTrans) {
     }
     const dur = isTT ? TT.dur : 0, p = dur ? Math.min(1, t / dur) : 1 - Math.exp(-t / 20);
     if (wantShots) onShots(p * 0.98, `${S.frames.length} so far · ${U.fmt(t)}${dur ? ' of ' + U.fmt(dur) : ''}`);
-    if (rec) onTrans(p * 0.5, `Listening… ${U.fmt(t)}`);
+    if (rec) onTrans(0, `Listening… ${U.fmt(t)}`);
   }
   const pcm = rec ? rec.stop() : null;
 
@@ -753,6 +753,7 @@ async function runTranscript(onProgress) {
   const data = (await off.startRendering()).getChannelData(0);
 
   const [a, b] = S.duration ? getRange() : [0, decoded.duration];
+  if (b - a > 7200) throw new Error('Transcripts are limited to 2 hours of audio. Pick a shorter section (From / To in More options).');
   const s0 = Math.floor(a * SR), s1 = Math.min(data.length, Math.floor(b * SR));
   await transcribePcm(data, SR, s0, s1, 0, 'Auto (Whisper)', (f, t) => onProgress(0.1 + 0.9 * f, t));
 }
@@ -816,7 +817,7 @@ async function run() {
 
   // overall progress: screenshots count most, the transcript only a little (it waits until the end)
   const prog = { shots: wantShots ? 0 : null, trans: wantTrans ? 0 : null };
-  const weight = { shots: 1, trans: wantShots ? 0.2 : 1 };
+  const weight = { shots: 1, trans: wantShots ? 0.06 : 1 };
   let shown = 0;
   const paint = () => {
     let sum = 0, tot = 0;
@@ -852,7 +853,7 @@ async function run() {
       try {
         if (!rec || U.rms(rec.data) < 0.0005) throw new Error('No sound was recorded. When your browser asks to share the tab, keep “Also share tab audio” turned on.');
         await transcribePcm(rec.data, rec.SR, 0, rec.data.length, rec.base, 'Tab audio (Whisper)',
-          (f, t) => { prog.trans = 0.5 + 0.5 * f; stepUI('stepTrans', 'run', t); paint(); });
+          (f, t) => { prog.trans = f; stepUI('stepTrans', 'run', t); paint(); });
         stepUI('stepTrans', 'ok', $('#stepTrans span').textContent);
       } catch (e) { stepUI('stepTrans', 'err', 'Couldn’t get it'); tStatus(e.message, true); }
     }
