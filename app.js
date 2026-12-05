@@ -243,20 +243,18 @@ async function loadLive(L) {
 
 async function loadYouTube() {
   const url = $('#ytSrcUrl').value.trim(), L = linkFrom(url);
-  if (!L) return toast('Paste a YouTube, TikTok or Instagram link.');
+  if (!L || S.busy || S.linkLoading) return;
   const key = L.plat + ':' + (L.id || L.url);
-  if (S.busy) return;
   S.loadedText = $('#ytSrcUrl').value;
   resetResult(true);
-  const btn = $('#ytSrcBtn'); btn.disabled = true; btn.textContent = 'Loading…';
+  S.linkLoading = true; syncLinkUi();
   try {
     S.linkKey = key;
     if (L.plat !== 'youtube') {
       await loadLive(L);
       track('video_loaded', { source: L.plat });
       syncSource(); syncClean(); $('#goBtn').focus({ preventScroll: true });
-      btn.textContent = 'Load'; syncLoadBtn();
-      return;
+      return linkDone();
     }
     const id = L.id;
     await loadYtApi();
@@ -286,18 +284,45 @@ async function loadYouTube() {
     S.linkKey = null; S.loadedText = null;
     toast('Couldn’t load that video: ' + e.message);
   }
-  btn.textContent = 'Load'; syncLoadBtn();
+  linkDone();
 }
-// Load is only clickable when the box has a different link than the one already loaded
-function syncLoadBtn() {
+// After a load: if the box changed meanwhile, load the new link
+function linkDone() {
+  S.linkLoading = false; syncLinkUi();
+  if ($('#ytSrcUrl').value !== S.loadedText) autoLoad();
+}
+// No Load button: a valid link loads by itself. The small × clears the box and the video.
+function syncLinkUi() {
   const v = $('#ytSrcUrl').value;
-  $('#ytSrcBtn').disabled = S.busy || !v.trim() || v === S.loadedText;
+  $('#ytSrcRow').classList.toggle('loading', !!S.linkLoading);
+  $('#ytSrcClear').classList.toggle('hidden', !v || !!S.linkLoading);
+  $('#ytSrcClear').disabled = S.busy;
 }
-$('#ytSrcUrl').addEventListener('input', syncLoadBtn);
-syncLoadBtn();
-$('#ytSrcBtn').addEventListener('click', loadYouTube);
-$('#ytSrcUrl').addEventListener('keydown', e => { if (e.key === 'Enter') loadYouTube(); });
-$('#ytSrcUrl').addEventListener('paste', () => setTimeout(() => { if (linkFrom($('#ytSrcUrl').value)) loadYouTube(); }, 30));
+let autoT;
+function autoLoad(delay = 350) {
+  clearTimeout(autoT);
+  autoT = setTimeout(() => {
+    const v = $('#ytSrcUrl').value;
+    if (v !== S.loadedText && linkFrom(v)) loadYouTube();
+  }, delay);
+}
+function clearLink() {
+  if (S.busy) return;
+  clearTimeout(autoT);
+  $('#ytSrcUrl').value = ''; S.loadedText = null; S.linkKey = null;
+  if (S.yt) { try { S.yt.destroy(); } catch (_) {} S.yt = null; }
+  const w = $('#ytWrap'); w.className = 'hidden'; w.style.height = ''; w.style.maxWidth = ''; w.innerHTML = '<div id="ytPlayer"></div>';
+  S.ytId = null; S.live = false; S.plat = null; S.title = ''; S.ytUrl = '';
+  resetResult(true); syncSource(); syncClean(); syncLinkUi();
+  $('#ytSrcUrl').focus();
+}
+$('#ytSrcUrl').addEventListener('input', () => { syncLinkUi(); autoLoad(); });
+$('#ytSrcUrl').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { const v = $('#ytSrcUrl').value; if (!linkFrom(v)) toast('Paste a YouTube, TikTok or Instagram link.'); else autoLoad(0); }
+  if (e.key === 'Escape' && $('#ytSrcUrl').value) clearLink();
+});
+$('#ytSrcClear').addEventListener('click', clearLink);
+syncLinkUi();
 
 // Tab capture: the browser records this tab, we crop to the player
 const cap = { stream: null, vid: null, crop: false };
@@ -927,7 +952,7 @@ async function run() {
   let wantShots = $('#wantShots').checked, wantTrans = $('#wantTrans').checked;
   if (!wantShots && !wantTrans) return toast('Pick screenshots, transcript, or both.');
   resetResult(true);
-  S.busy = true; S.cancel = false; S.blackRun = 0;
+  S.busy = true; S.cancel = false; S.blackRun = 0; syncLinkUi();
   const runStart = performance.now();
   track('unreel_started', { source: srcName(), mode: S.mode, screenshots: wantShots, transcript: wantTrans, clean: S.src === 'yt' && !S.live && $('#ytClean').checked });
   $('#goBtn').disabled = true; $('#cancelBtn').classList.remove('hidden');
@@ -1038,7 +1063,7 @@ async function run() {
   finished = true; startClock(); await sleep(450);    // let the bar glide to 100%
   const inView = !!$('#recPanel');
   recView(false); S.onPlay = null;
-  S.busy = false;
+  S.busy = false; syncLinkUi();
   $('#cancelBtn').classList.add('hidden');
   $('#tool').classList.remove('working');
   syncSource(); refresh();
