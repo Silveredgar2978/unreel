@@ -8,6 +8,9 @@
     },
     "api/admin.js": {
       "maxDuration": 30
+    },
+    "api/link.js": {
+      "maxDuration": 10
     }
   },
   "rewrites": [
@@ -17,6 +20,35 @@
     }
   ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
+        }
+      ]
+    },
     {
       "source": "/admin",
       "headers": [
@@ -76,19 +108,6 @@
         {
           "key": "Cache-Control",
           "value": "no-store"
-        },
-        {
-          "key": "Strict-Transport-Security",
-          "value": "max-age=31536000; includeSubDomains"
-        }
-      ]
-    },
-    {
-      "source": "/api/admin",
-      "headers": [
-        {
-          "key": "X-Frame-Options",
-          "value": "DENY"
         },
         {
           "key": "Strict-Transport-Security",
