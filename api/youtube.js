@@ -2,10 +2,17 @@
 // 1) Tries YouTube's own caption tracks (free).
 // 2) If YouTube blocks the server, falls back to Supadata (paid API) when SUPADATA_API_KEY is set.
 
+import { fromSite, rateOk, baseHeaders, LANG } from './_guard.js';
+
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36';
 
+const ID = /^[\w-]{11}$/;
 function videoId(u) {
-  if (/^[\w-]{11}$/.test(u)) return u;
+  const id = rawId(u);
+  return id && ID.test(id) ? id : null;               // only real 11-character YouTube ids get through
+}
+function rawId(u) {
+  if (ID.test(u)) return u;
   try {
     const x = new URL(u);
     if (x.hostname.includes('youtu.be')) return x.pathname.slice(1, 12);
@@ -78,7 +85,7 @@ async function fromYouTube(id, lang) {
 async function fromSupadata(id, lang) {
   const key = process.env.SUPADATA_API_KEY;
   if (!key) return null;
-  const u = `https://api.supadata.ai/v1/youtube/transcript?videoId=${id}` + (lang ? `&lang=${lang}` : '');
+  const u = `https://api.supadata.ai/v1/youtube/transcript?videoId=${encodeURIComponent(id)}` + (lang ? `&lang=${encodeURIComponent(lang)}` : '');
   const r = await fetch(u, { headers: { 'x-api-key': key } });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !Array.isArray(j.content)) throw new Error(j.message || j.error || 'Backup transcript service failed.');
@@ -89,9 +96,14 @@ async function fromSupadata(id, lang) {
 }
 
 export default async function handler(req, res) {
+  baseHeaders(res);
+  if (req.method !== 'GET') return res.status(405).json({ error: 'GET only' });
+  if (!fromSite(req)) return res.status(403).json({ error: 'This only works from useunreel.com.' });
+  if (!rateOk(req, 'youtube', 60)) return res.status(429).json({ error: 'Too many captions requests. Try again in a bit.' });
   const q = new URL(req.url, 'http://x').searchParams;
-  const id = videoId((q.get('url') || '').trim());
+  const id = videoId((q.get('url') || '').trim().slice(0, 300));
   const lang = q.get('lang') || '';
+  if (lang && !LANG.test(lang)) return res.status(400).json({ error: 'Bad language code.' });
   if (!id) return res.status(400).json({ error: 'That doesn’t look like a YouTube link.' });
 
   let firstErr;
