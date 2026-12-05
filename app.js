@@ -532,7 +532,7 @@ async function addFrame(t, maxW) {
   }
   const blob = await grab(maxW);
   const f = { t, blob, url: URL.createObjectURL(blob), on: true };
-  S.frames.push(f); addThumb(f, S.frames.length - 1); treeLine(`frames/${U.num(S.frames.length)}_${U.fmtFile(t)}.jpg`);
+  S.frames.push(f); addThumb(f, S.frames.length - 1); if (window.unreelBgCapture) unreelBgCapture();
 }
 
 // Takes the screenshots. onProgress(0..1, text)
@@ -741,21 +741,28 @@ async function runLive(wantShots, wantTrans, onShots, onTrans) {
 
 function addThumb(f, i) {
   const b = document.createElement('button');
-  b.className = 'thumb' + (f.on ? '' : ' off');
+  b.className = 'thumb' + (f.on ? '' : ' gone');
   b.style.setProperty('--i', i % 12);
   const img = document.createElement('img'); img.src = f.url; img.alt = ''; img.loading = 'lazy';
   const sp = document.createElement('span'); sp.textContent = `${U.num(i + 1)} · ${U.fmt(f.t)}`;
   b.append(img, sp);
   b.addEventListener('pointerenter', () => sayAt(b, f.t));
   b.addEventListener('focus', () => sayAt(b, f.t));
-  b.addEventListener('click', () => { f.on = !f.on; b.classList.toggle('off', !f.on); refresh(); });
+  b.addEventListener('click', () => {               // click = remove it (Restore brings it back)
+    if (!f.on) return;
+    f.on = false; b.classList.add('leaving'); refresh();
+    setTimeout(() => { if (!f.on) { b.classList.remove('leaving'); b.classList.add('gone'); } }, 220);
+  });
   $('#grid').appendChild(b);
   $('#gridHead').classList.remove('hidden');
   refresh();
 }
-function setAll(on) { S.frames.forEach(f => f.on = on); $$('.thumb').forEach(t => t.classList.toggle('off', !on)); refresh(); }
-$('#allOn').addEventListener('click', () => setAll(true));
-$('#allOff').addEventListener('click', () => setAll(false));
+function restoreAll() {
+  S.frames.forEach(f => f.on = true);
+  $$('.thumb.gone, .thumb.leaving').forEach(t => { t.classList.remove('gone', 'leaving'); t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; });
+  refresh();
+}
+$('#restoreBtn').addEventListener('click', restoreAll);
 
 /* ---------- 3. transcript ---------- */
 function setTranscript(segments, plain, source) {
@@ -941,7 +948,7 @@ function playerVisible() {
 }
 function resetResult(clearAll) {
   if (S.busy) return;
-  if (clearAll) { $('.hero h1 span').classList.remove('filled'); const tr = $('#tree'); if (tr) tr.classList.add('hidden'); }
+  if (clearAll) $('.hero h1 span').classList.remove('filled');
   S.frames.forEach(f => URL.revokeObjectURL(f.url));
   S.frames = []; $('#grid').innerHTML = ''; $('#gridHead').classList.add('hidden');
   if (clearAll) { S.segments = []; S.plain = ''; S.tsource = ''; $('#tview').innerHTML = ''; }
@@ -962,7 +969,7 @@ async function run() {
   $('#progress').classList.remove('hidden'); $('#result').classList.remove('hidden');
   $('#zipBtn').disabled = true; $('#doneTitle').textContent = 'Working on it…'; $('.done').classList.remove('ready');
   $('#tool').classList.add('working');
-  $('.hero h1 span').classList.remove('filled'); treeStart();
+  $('.hero h1 span').classList.remove('filled');
 
   // overall progress: screenshots count most, the transcript only a little (it waits until the end)
   const prog = { shots: wantShots ? 0 : null, trans: wantTrans ? 0 : null };
@@ -1075,7 +1082,6 @@ async function run() {
   const ok = S.frames.length || S.segments.length || S.plain;
   $('#doneTitle').textContent = S.cancel ? 'Stopped. Here’s what you have so far' : ok ? 'Your folder is ready' : 'Nothing came out';
   $('.done').classList.toggle('ready', !!ok);
-  treeEnd(!!ok);
   if (ok && !S.cancel) { $('.hero h1 span').classList.add('filled'); tabTitle('✓ Folder ready · Unreel', true); }
   else tabTitle(null);
   if (ok) setTimeout(() => $('#zipBtn').scrollIntoView({ behavior: inView ? 'instant' : 'smooth', block: 'center' }), inView ? 0 : 80);
@@ -1117,28 +1123,6 @@ addEventListener('drop', e => {
   const f = e.dataTransfer.files[0]; if (f) loadFile(f);
 });
 
-// 4. The folder builds itself while it works
-function treeStart() {
-  const t = $('#tree'); t.replaceChildren(); t.classList.remove('hidden');
-  treeLine(($('#folderName').value || 'unreel') + '/', 'root');
-}
-function treeLine(text, cls) {
-  const t = $('#tree'); if (!t || t.classList.contains('hidden')) return;
-  const d = document.createElement('div'); d.className = 'tl' + (cls ? ' ' + cls : '');
-  d.textContent = (cls === 'root' ? '' : '├── ') + text;
-  d.style.setProperty('--n', text.length + 4);
-  t.appendChild(d);
-  const rows = t.querySelectorAll('.tl:not(.root)');
-  if (rows.length > 4) rows[0].remove();               // keep it short: the last few files
-}
-function treeEnd(ok) {
-  const t = $('#tree'); if (!ok) { t.classList.add('hidden'); return; }
-  if (S.segments.length || S.plain) treeLine('transcript.txt');
-  treeLine('README.md');
-  const rows = t.querySelectorAll('.tl:not(.root)'); const lastRow = rows[rows.length - 1];
-  if (lastRow) lastRow.textContent = lastRow.textContent.replace('├──', '└──');
-}
-
 // 5. Hover a screenshot: what was said at that moment
 function sayAt(b, t) {
   if (!S.segments.length) { b.removeAttribute('data-say'); return; }
@@ -1153,7 +1137,10 @@ $('#cancelBtn').addEventListener('click', () => { if (S.src === 'yt' && S.live &
 /* ---------- 4. export ---------- */
 function refresh() {
   const on = S.frames.filter(f => f.on).length;
-  $('#frameCount').textContent = `${on} of ${S.frames.length} screenshots in the folder`;
+  $('#frameCount').textContent = `${on} screenshot${on === 1 ? '' : 's'} in the folder`;
+  const removed = S.frames.length - on;
+  $('#restoreBtn').textContent = `Restore ${removed} removed`;
+  $('#restoreBtn').classList.toggle('hidden', !removed);
   const hasT = S.segments.length || S.plain;
   const parts = [];
   if (S.frames.length) parts.push(`${on} screenshots`);
@@ -1202,8 +1189,11 @@ async function makeSheets(frames) {
 }
 
 async function exportZip() {
-  const btn = $('#zipBtn'), label = btn.textContent;
-  btn.disabled = true; btn.textContent = 'Packing…';
+  const btn = $('#zipBtn'), label = btn.dataset.label || (btn.dataset.label = btn.textContent);
+  if (btn.classList.contains('packing')) return;
+  btn.disabled = true; btn.classList.remove('saved'); btn.classList.add('packing');
+  btn.innerHTML = '<span class="dlIcon" aria-hidden="true">↓</span>Packing your folder…';
+  let saved = false;
   try {
     const folder = U.folderName($('#folderName').value || S.title);
     const frames = S.frames.filter(f => f.on).map((f, i) => ({ t: f.t, blob: f.blob, name: `${U.num(i + 1)}_${U.fmtFile(f.t)}.jpg` }));
@@ -1241,10 +1231,18 @@ async function exportZip() {
     a.href = URL.createObjectURL(zip); a.download = folder + '.zip';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    toast('Folder downloaded. Unzip it and drop the files into your AI.');
+    saved = true;
+    toast('Unzip it and drop the files into your AI.');
     track('folder_downloaded', { source: srcName(), as: pack, screenshots: frames.length, transcript: hasTranscript });
   } catch (e) {
     toast('Export failed: ' + e.message);
+  }
+  btn.classList.remove('packing');
+  if (saved) {
+    btn.classList.add('saved');
+    btn.innerHTML = '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>Saved to Downloads';
+    await sleep(2200);
+    btn.classList.remove('saved');
   }
   btn.textContent = label; refresh();
 }
