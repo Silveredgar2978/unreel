@@ -147,7 +147,14 @@ body.recording{overflow:hidden}
 /* ===== the one-card tool ===== */
 .tool{padding:22px}
 .tool>.seg{margin-bottom:14px}
-.ytrow{margin-top:0}
+.ytrow{margin-top:0;position:relative}
+.ytrow input{padding-right:40px}
+.linkClear{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:26px;height:26px;border:0;border-radius:50%;background:#1c1c1c;color:#bbb;font:16px/26px 'Inter',sans-serif;cursor:pointer;padding:0;transition:background .15s,color .15s}
+.linkClear:hover{background:#2a2a2a;color:#fff}
+.linkClear:disabled{opacity:.35;cursor:default}
+.linkSpin{display:none;position:absolute;right:13px;top:50%;width:14px;height:14px;margin-top:-7px;border:2px solid #444;border-top-color:#fff;border-radius:50%;animation:linkSpin .7s linear infinite}
+.ytrow.loading .linkSpin{display:block}
+@keyframes linkSpin{to{transform:rotate(360deg)}}
 .meta{margin-top:8px}
 .want{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 .chip{position:relative;cursor:pointer}
