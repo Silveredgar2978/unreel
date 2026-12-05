@@ -27,9 +27,6 @@ main{position:relative;max-width:860px;margin:0 auto;padding:0 16px 40px}
 .hero h1 span{position:relative;display:inline-block;white-space:nowrap;letter-spacing:-.025em;color:#fff;-webkit-text-stroke:3px #fff}
 /* black copy on top hides the inner half of the stroke + the overlap lines inside e / t */
 .hero h1 span::after{content:attr(data-text);position:absolute;left:0;top:0;color:#000;-webkit-text-stroke:0}
-/* when a folder is ready, "Folder out." fills in white, left to right */
-.hero h1 span::before{content:attr(data-text);position:absolute;left:0;top:0;z-index:1;color:#fff;-webkit-text-stroke:inherit;clip-path:inset(0 100% 0 0);transition:clip-path .9s cubic-bezier(.65,0,.35,1)}
-.hero h1 span.filled::before{clip-path:inset(0 -4% 0 0)}
 .hero p{margin-top:20px;color:var(--mute);font-size:17px;max-width:520px}
 
 /* cards */
