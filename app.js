@@ -234,7 +234,11 @@ async function loadLive(L) {
   w.className = 'live ' + L.plat; w.style.height = '';
   // the whole video must fit on screen while it records (between the header and the status bar)
   w.style.maxWidth = L.plat === 'tiktok' ? Math.max(220, Math.min(340, Math.floor((innerHeight - 260) * 9 / 16))) + 'px' : '';
-  w.innerHTML = `<iframe src="${src}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen${L.plat === 'instagram' ? ' scrolling="no"' : ''}></iframe>`;
+  if (!(L.plat === 'tiktok' ? /^\d{8,25}$/ : /^[\w-]{5,40}$/).test(String(id))) throw new Error('That link doesn’t look right.');
+  const ifr = document.createElement('iframe');
+  ifr.src = src; ifr.allow = 'autoplay; encrypted-media; fullscreen'; ifr.allowFullscreen = true;
+  if (L.plat === 'instagram') ifr.setAttribute('scrolling', 'no');
+  w.replaceChildren(ifr);
   S.ytId = L.plat + ':' + id; S.plat = L.plat; S.live = true;
   S.title = title;
   $('#folderName').value = U.folderName(S.title);
@@ -948,7 +952,6 @@ function playerVisible() {
 }
 function resetResult(clearAll) {
   if (S.busy) return;
-  if (clearAll) $('.hero h1 span').classList.remove('filled');
   S.frames.forEach(f => URL.revokeObjectURL(f.url));
   S.frames = []; $('#grid').innerHTML = ''; $('#gridHead').classList.add('hidden');
   if (clearAll) { S.segments = []; S.plain = ''; S.tsource = ''; $('#tview').innerHTML = ''; }
@@ -969,7 +972,6 @@ async function run() {
   $('#progress').classList.remove('hidden'); $('#result').classList.remove('hidden');
   $('#zipBtn').disabled = true; $('#doneTitle').textContent = 'Working on it…'; $('.done').classList.remove('ready');
   $('#tool').classList.add('working');
-  $('.hero h1 span').classList.remove('filled');
 
   // overall progress: screenshots count most, the transcript only a little (it waits until the end)
   const prog = { shots: wantShots ? 0 : null, trans: wantTrans ? 0 : null };
@@ -1082,7 +1084,7 @@ async function run() {
   const ok = S.frames.length || S.segments.length || S.plain;
   $('#doneTitle').textContent = S.cancel ? 'Stopped. Here’s what you have so far' : ok ? 'Your folder is ready' : 'Nothing came out';
   $('.done').classList.toggle('ready', !!ok);
-  if (ok && !S.cancel) { $('.hero h1 span').classList.add('filled'); tabTitle('✓ Folder ready · Unreel', true); }
+  if (ok && !S.cancel) tabTitle('✓ Folder ready · Unreel', true);
   else tabTitle(null);
   if (ok) setTimeout(() => $('#zipBtn').scrollIntoView({ behavior: inView ? 'instant' : 'smooth', block: 'center' }), inView ? 0 : 80);
   if (ok) $('#zipBtn').focus({ preventScroll: true });
