@@ -532,7 +532,7 @@ async function addFrame(t, maxW) {
   }
   const blob = await grab(maxW);
   const f = { t, blob, url: URL.createObjectURL(blob), on: true };
-  S.frames.push(f); addThumb(f, S.frames.length - 1);
+  S.frames.push(f); addThumb(f, S.frames.length - 1); treeLine(`frames/${U.num(S.frames.length)}_${U.fmtFile(t)}.jpg`);
 }
 
 // Takes the screenshots. onProgress(0..1, text)
@@ -746,6 +746,8 @@ function addThumb(f, i) {
   const img = document.createElement('img'); img.src = f.url; img.alt = ''; img.loading = 'lazy';
   const sp = document.createElement('span'); sp.textContent = `${U.num(i + 1)} · ${U.fmt(f.t)}`;
   b.append(img, sp);
+  b.addEventListener('pointerenter', () => sayAt(b, f.t));
+  b.addEventListener('focus', () => sayAt(b, f.t));
   b.addEventListener('click', () => { f.on = !f.on; b.classList.toggle('off', !f.on); refresh(); });
   $('#grid').appendChild(b);
   $('#gridHead').classList.remove('hidden');
@@ -939,6 +941,7 @@ function playerVisible() {
 }
 function resetResult(clearAll) {
   if (S.busy) return;
+  if (clearAll) { $('.hero h1 span').classList.remove('filled'); const tr = $('#tree'); if (tr) tr.classList.add('hidden'); }
   S.frames.forEach(f => URL.revokeObjectURL(f.url));
   S.frames = []; $('#grid').innerHTML = ''; $('#gridHead').classList.add('hidden');
   if (clearAll) { S.segments = []; S.plain = ''; S.tsource = ''; $('#tview').innerHTML = ''; }
@@ -959,6 +962,7 @@ async function run() {
   $('#progress').classList.remove('hidden'); $('#result').classList.remove('hidden');
   $('#zipBtn').disabled = true; $('#doneTitle').textContent = 'Working on it…'; $('.done').classList.remove('ready');
   $('#tool').classList.add('working');
+  $('.hero h1 span').classList.remove('filled'); treeStart();
 
   // overall progress: screenshots count most, the transcript only a little (it waits until the end)
   const prog = { shots: wantShots ? 0 : null, trans: wantTrans ? 0 : null };
@@ -984,6 +988,7 @@ async function run() {
       const r = real() * 0.96;                         // catch up if the real work is far ahead
       if (!finished && r > shown) shown += (r - shown) * Math.min(1, 3 * dt);
       fill.style.width = (shown * 100).toFixed(2) + '%';
+      if (S.busy) tabTitle(Math.floor(shown * 100) + '% · Unreel');
     }
     raf = finished && shown > 0.999 ? 0 : requestAnimationFrame(tick);
   };
@@ -1070,6 +1075,9 @@ async function run() {
   const ok = S.frames.length || S.segments.length || S.plain;
   $('#doneTitle').textContent = S.cancel ? 'Stopped. Here’s what you have so far' : ok ? 'Your folder is ready' : 'Nothing came out';
   $('.done').classList.toggle('ready', !!ok);
+  treeEnd(!!ok);
+  if (ok && !S.cancel) { $('.hero h1 span').classList.add('filled'); tabTitle('✓ Folder ready · Unreel', true); }
+  else tabTitle(null);
   if (ok) setTimeout(() => $('#zipBtn').scrollIntoView({ behavior: inView ? 'instant' : 'smooth', block: 'center' }), inView ? 0 : 80);
   if (ok) $('#zipBtn').focus({ preventScroll: true });
   track('unreel_finished', {
@@ -1079,6 +1087,65 @@ async function run() {
     transcript_error: $('#stepTrans').classList.contains('err') ? $('#transStatus').textContent.slice(0, 80) : '',
     seconds: Math.round((performance.now() - runStart) / 1000), video_seconds: Math.round(S.duration || 0),
   });
+}
+/* ---------- small satisfying bits ---------- */
+// 1. Progress in the tab title, so people can switch tabs and still see it
+const BASE_TITLE = document.title;
+let titleShown = '', titleTimer = 0;
+function tabTitle(t, sticky) {
+  clearTimeout(titleTimer);
+  if (!t) { document.title = BASE_TITLE; titleShown = ''; return; }
+  if (t !== titleShown) { document.title = titleShown = t; }
+  if (sticky) {                         // "✓ Folder ready" stays until they come back to the tab
+    const back = () => { titleTimer = setTimeout(() => tabTitle(null), 2500); };
+    if (document.hidden) document.addEventListener('visibilitychange', function v() { if (!document.hidden) { document.removeEventListener('visibilitychange', v); back(); } });
+    else titleTimer = setTimeout(() => tabTitle(null), 5000);
+  }
+}
+
+// 2. Dragging a video over the page: the drop box wakes up, and a drop anywhere works
+let dragDepth = 0;
+const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+const canDrop = () => !S.busy && !$('#drop').classList.contains('hidden');
+addEventListener('dragenter', e => { if (!hasFiles(e) || !canDrop()) return; dragDepth++; $('#drop').classList.add('armed'); });
+addEventListener('dragleave', e => { if (!hasFiles(e)) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) $('#drop').classList.remove('armed'); });
+addEventListener('dragover', e => { if (hasFiles(e) && canDrop()) e.preventDefault(); });
+addEventListener('drop', e => {
+  dragDepth = 0; $('#drop').classList.remove('armed');
+  if (!hasFiles(e) || !canDrop() || drop.contains(e.target)) return;
+  e.preventDefault();
+  const f = e.dataTransfer.files[0]; if (f) loadFile(f);
+});
+
+// 4. The folder builds itself while it works
+function treeStart() {
+  const t = $('#tree'); t.replaceChildren(); t.classList.remove('hidden');
+  treeLine(($('#folderName').value || 'unreel') + '/', 'root');
+}
+function treeLine(text, cls) {
+  const t = $('#tree'); if (!t || t.classList.contains('hidden')) return;
+  const d = document.createElement('div'); d.className = 'tl' + (cls ? ' ' + cls : '');
+  d.textContent = (cls === 'root' ? '' : '├── ') + text;
+  d.style.setProperty('--n', text.length + 4);
+  t.appendChild(d);
+  const rows = t.querySelectorAll('.tl:not(.root)');
+  if (rows.length > 4) rows[0].remove();               // keep it short: the last few files
+}
+function treeEnd(ok) {
+  const t = $('#tree'); if (!ok) { t.classList.add('hidden'); return; }
+  if (S.segments.length || S.plain) treeLine('transcript.txt');
+  treeLine('README.md');
+  const rows = t.querySelectorAll('.tl:not(.root)'); const lastRow = rows[rows.length - 1];
+  if (lastRow) lastRow.textContent = lastRow.textContent.replace('├──', '└──');
+}
+
+// 5. Hover a screenshot: what was said at that moment
+function sayAt(b, t) {
+  if (!S.segments.length) { b.removeAttribute('data-say'); return; }
+  let best = null;
+  for (const s of S.segments) { if (s.start <= t + 0.5) best = s; else break; }
+  if (best && t - (best.end ?? best.start) > 4) best = null;
+  if (best && best.text.trim()) b.setAttribute('data-say', '“' + best.text.trim() + '”'); else b.removeAttribute('data-say');
 }
 $('#goBtn').addEventListener('click', run);
 $('#cancelBtn').addEventListener('click', () => { if (S.src === 'yt' && S.live && !S.finish) S.finish = true; else S.cancel = true; });
