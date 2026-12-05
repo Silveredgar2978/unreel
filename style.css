@@ -27,6 +27,9 @@ main{position:relative;max-width:860px;margin:0 auto;padding:0 16px 40px}
 .hero h1 span{position:relative;display:inline-block;white-space:nowrap;letter-spacing:-.025em;color:#fff;-webkit-text-stroke:3px #fff}
 /* black copy on top hides the inner half of the stroke + the overlap lines inside e / t */
 .hero h1 span::after{content:attr(data-text);position:absolute;left:0;top:0;color:#000;-webkit-text-stroke:0}
+/* when a folder is ready, "Folder out." fills in white, left to right */
+.hero h1 span::before{content:attr(data-text);position:absolute;left:0;top:0;z-index:1;color:#fff;-webkit-text-stroke:inherit;clip-path:inset(0 100% 0 0);transition:clip-path .9s cubic-bezier(.65,0,.35,1)}
+.hero h1 span.filled::before{clip-path:inset(0 -4% 0 0)}
 .hero p{margin-top:20px;color:var(--mute);font-size:17px;max-width:520px}
 
 /* cards */
@@ -37,6 +40,13 @@ main{position:relative;max-width:860px;margin:0 auto;padding:0 16px 40px}
 /* drop */
 .drop{display:block;border:1.5px dashed var(--line2);border-radius:14px;padding:38px 20px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
 .drop:hover,.drop.over{border-color:#fff;background:#0d0d0d}
+/* dragging a video over the page: the box lifts and corner brackets snap on */
+.drop{position:relative;transition:border-color .2s,background .2s,transform .35s cubic-bezier(.2,.8,.3,1.2)}
+.drop::after{content:'';position:absolute;inset:-18px;pointer-events:none;opacity:0;transition:inset .28s cubic-bezier(.2,.8,.3,1.3),opacity .18s;
+  background:linear-gradient(#fff,#fff) 0 0/16px 2px,linear-gradient(#fff,#fff) 0 0/2px 16px,linear-gradient(#fff,#fff) 100% 0/16px 2px,linear-gradient(#fff,#fff) 100% 0/2px 16px,
+  linear-gradient(#fff,#fff) 0 100%/16px 2px,linear-gradient(#fff,#fff) 0 100%/2px 16px,linear-gradient(#fff,#fff) 100% 100%/16px 2px,linear-gradient(#fff,#fff) 100% 100%/2px 16px;background-repeat:no-repeat}
+.drop.armed{border-color:#fff;border-style:solid;background:#0d0d0d;transform:scale(1.015)}
+.drop.armed::after{inset:-9px;opacity:1}
 .drop.small{padding:14px;margin-bottom:14px}
 .drop.small span{display:none}
 .drop strong{display:block;font-size:19px;letter-spacing:-.02em;margin-bottom:2px}
@@ -105,6 +115,9 @@ details .field{margin-top:10px;max-width:380px}
 .thumb img{width:100%;aspect-ratio:var(--ar,16/9);object-fit:cover;display:block}
 .thumb span{position:absolute;left:6px;bottom:6px;font:500 10.5px var(--mono);background:rgba(0,0,0,.78);color:#fff;padding:2px 6px;border-radius:6px}
 .thumb.off{opacity:.18}
+/* hover a screenshot: what was said right then */
+.thumb[data-say]::before{content:attr(data-say);position:absolute;left:0;right:0;top:0;z-index:1;padding:7px 8px;background:rgba(0,0,0,.86);color:#fff;font:500 11px/1.35 'Inter',sans-serif;text-align:left;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;opacity:0;transform:translateY(-4px);transition:opacity .15s,transform .15s;pointer-events:none}
+.thumb[data-say]:hover::before,.thumb[data-say]:focus-visible::before{opacity:1;transform:none}
 .thumb.off::after{content:'';position:absolute;left:50%;top:50%;width:70%;height:1.5px;background:#fff;transform:translate(-50%,-50%) rotate(-20deg)}
 
 /* transcript */
@@ -225,6 +238,12 @@ body.recording{overflow:hidden}
 .pstep.err i::after{content:'!';position:absolute;inset:-4px 0 0;text-align:center;font:800 9px 'Inter',sans-serif}
 .pstep.err span{color:#fff}
 .pstep.skip{opacity:.35}
+/* the folder building itself */
+.tree{margin-top:12px;font:12px/1.7 var(--mono);color:var(--mute);min-height:calc(1.7em * 5)}
+.tree .tl{white-space:nowrap;overflow:hidden;animation:type .35s steps(var(--n,24)) both}
+.tree .tl.root{color:#fff}
+@keyframes type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+#recPanel .tree{display:none}
 
 /* result */
 .result{margin-top:18px}
