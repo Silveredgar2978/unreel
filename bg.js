@@ -11,7 +11,7 @@
 
   // layout (CSS px)
   const FW = 84, FH = 47, GX = 30, GY = 40, R = 230;     // frame size, gaps, reach of the cursor
-  let W = 0, H = 0, dpr = 1, cols = 0, frames = [], ox = 0, oy = 0, text = null;
+  let W = 0, H = 0, dpr = 1, cols = 0, frames = [], ox = 0, oy = 0, text = [];
 
   // motion state
   const ptr = { x: -1e4, y: -1e4, on: false };            // where the mouse is
@@ -26,9 +26,12 @@
   function layout() {
     const tool = document.getElementById('tool');
     const r = tool ? tool.getBoundingClientRect() : null;
-    const hero = document.querySelector('.hero');
-    const hr = hero ? hero.getBoundingClientRect() : null;
-    text = hr ? { l: hr.left - 36, r: hr.right + 36, t: hr.top + scrollY - 24, b: (r ? r.top : hr.bottom) + scrollY } : null;   // the headline area stays clear
+    // the text itself stays clear: one box per line of the headline and the paragraph under it
+    text = [];
+    document.querySelectorAll('.hero h1, .hero p').forEach(el => {
+      const rg = document.createRange(); rg.selectNodeContents(el);
+      for (const q of rg.getClientRects()) if (q.width > 2) text.push({ l: q.left - 14, r: q.right + 14, t: q.top + scrollY - 8, b: q.bottom + scrollY + 8 });
+    });
     W = document.documentElement.clientWidth;
     H = Math.round(r ? r.top + scrollY + 220 : innerHeight);
     dpr = Math.min(2, devicePixelRatio || 1);
@@ -42,12 +45,13 @@
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
       const i = y * cols + x;
       const fx = ox + x * cw, fy = oy + y * ch;
-      // soft clear zone: 0 over the headline column, fading up to full over ~240px
-      let k = 1;
-      if (text) {
-        const gx = Math.max(0, text.l - (fx + FW), fx - text.r), gy = Math.max(0, text.t - (fy + FH), fy - text.b);
-        const q = Math.min(1, Math.hypot(gx, gy) / 240); k = q * q * (3 - 2 * q);
+      // frames fade out as they get close to the words
+      let d = 1e9;
+      for (const z of text) {
+        const gx = Math.max(0, z.l - (fx + FW), fx - z.r), gy = Math.max(0, z.t - (fy + FH + 14), fy - z.b);
+        d = Math.min(d, Math.hypot(gx, gy));
       }
+      const q = Math.min(1, d / 90), k = q * q * (3 - 2 * q);   // touching the text: hidden; ~90px away: full
       frames.push({ x: fx, y: fy, k, v: 0, label: hash(i) % 3 === 0, tc: tc(i * 2 % 3600) });
     }
     draw(0);
