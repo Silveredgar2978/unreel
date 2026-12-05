@@ -41,8 +41,14 @@
     frames = [];
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
       const i = y * cols + x;
-      const fx = ox + x * cw, fy = oy + y * ch, mid = text && fx + FW > text.l && fx < text.r && fy + FH > text.t && fy < text.b;
-      frames.push({ x: fx, y: fy, k: mid ? 0 : 1, v: 0, label: hash(i) % 3 === 0, tc: tc(i * 2 % 3600) });
+      const fx = ox + x * cw, fy = oy + y * ch;
+      // soft clear zone: 0 over the headline column, fading up to full over ~240px
+      let k = 1;
+      if (text) {
+        const gx = Math.max(0, text.l - (fx + FW), fx - text.r), gy = Math.max(0, text.t - (fy + FH), fy - text.b);
+        const q = Math.min(1, Math.hypot(gx, gy) / 240); k = q * q * (3 - 2 * q);
+      }
+      frames.push({ x: fx, y: fy, k, v: 0, label: hash(i) % 3 === 0, tc: tc(i * 2 % 3600) });
     }
     draw(0);
   }
@@ -72,7 +78,7 @@
 
     for (let i = 0; i < frames.length; i++) {
       const f = frames[i], cx = f.x + FW / 2, cy = f.y + FH / 2;
-      if (!f.k) continue;
+      if (f.k < 0.01) continue;
       let t = 0;
       if (ptr.on) {
         const d = Math.hypot(sm.x - cx, sm.y - cy);
@@ -89,7 +95,7 @@
       const sk = v ? Math.max(-1, Math.min(1, (sm.x - cx) / R)) * v * 0.06 : 0;
       ctx.setTransform(dpr * s, 0, dpr * sk, dpr * s, dpr * (cx + dx), dpr * (cy + dy));
 
-      if (v > 0.02) { ctx.fillStyle = `rgba(255,255,255,${0.028 * v * fade})`; rr(-FW / 2, -FH / 2, FW, FH, 5); ctx.fill(); }
+      if (v > 0.02) { ctx.fillStyle = `rgba(255,255,255,${0.028 * v * fade * f.k})`; rr(-FW / 2, -FH / 2, FW, FH, 5); ctx.fill(); }
       ctx.strokeStyle = `rgba(255,255,255,${a})`;
       rr(-FW / 2 + 0.5, -FH / 2 + 0.5, FW - 1, FH - 1, 5); ctx.stroke();
       if (f.label || v > 0.35) {
@@ -117,7 +123,7 @@
       ctx.moveTo(x1, y1 - L); ctx.lineTo(x1, y1); ctx.lineTo(x1 - L, y1);
       ctx.moveTo(x0 + L, y1); ctx.lineTo(x0, y1); ctx.lineTo(x0, y1 - L);
       ctx.stroke(); ctx.lineWidth = 1;
-      if (p < 0.4) { ctx.fillStyle = `rgba(255,255,255,${0.05 * (1 - p / 0.4) * fade})`; rr(-FW / 2, -FH / 2, FW, FH, 5); ctx.fill(); }
+      if (p < 0.4) { ctx.fillStyle = `rgba(255,255,255,${0.05 * (1 - p / 0.4) * fade * f.k})`; rr(-FW / 2, -FH / 2, FW, FH, 5); ctx.fill(); }
     }
     if (ptr.on && (Math.abs(ptr.x - sm.x) > 0.3 || Math.abs(ptr.y - sm.y) > 0.3)) busy = true;
     return busy;
@@ -129,7 +135,7 @@
     // capture the frame under the (smoothed) cursor when it changes
     if (ptr.on) {
       const i = cellAt(sm.x, sm.y);
-      if (i !== lastCell) { lastCell = i; if (i >= 0 && frames[i].k && t - lastCap > 110) { caps.push({ i, t: performance.now() }); lastCap = t; if (caps.length > 6) caps.shift(); } }
+      if (i !== lastCell) { lastCell = i; if (i >= 0 && frames[i].k > 0.3 && t - lastCap > 110) { caps.push({ i, t: performance.now() }); lastCap = t; if (caps.length > 6) caps.shift(); } }
     }
     const more = draw(dt);
     raf = more && visible ? requestAnimationFrame(loop) : 0;
