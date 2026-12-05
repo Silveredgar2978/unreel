@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261211">
+<link rel="stylesheet" href="style.css?v=20261212">
 <meta name="google-adsense-account" content="ca-pub-1134238138616567">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1134238138616567" crossorigin="anonymous"></script>
 <link rel="canonical" href="https://www.useunreel.com/">
@@ -56,8 +56,9 @@
     </label>
 
     <div class="row ytrow hidden" id="ytSrcRow">
-      <input id="ytSrcUrl" class="grow" placeholder="Paste a YouTube, TikTok or Instagram link" inputmode="url" autocomplete="off">
-      <button class="btn" id="ytSrcBtn">Load</button>
+      <input id="ytSrcUrl" class="grow" placeholder="Paste a YouTube, TikTok or Instagram link" inputmode="url" autocomplete="off" spellcheck="false">
+      <button class="linkClear hidden" id="ytSrcClear" type="button" aria-label="Clear link" title="Clear">×</button>
+      <span class="linkSpin" aria-hidden="true"></span>
     </div>
     <p class="hint hidden" id="ytSrcHint">Computer only (Chrome or Edge). On a phone, upload the video instead.</p>
     <div id="ytWrap" class="hidden"><div id="ytPlayer"></div></div>
@@ -211,7 +212,7 @@ window.UNREEL_ADS = {
 };
 </script>
 <script src="ads.js"></script>
-<script src="lib.js?v=20261211"></script>
-<script src="app.js?v=20261211"></script>
+<script src="lib.js?v=20261212"></script>
+<script src="app.js?v=20261212"></script>
 </body>
 </html>
