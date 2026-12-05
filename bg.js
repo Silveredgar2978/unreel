@@ -176,7 +176,8 @@
     const r = document.body.classList.contains('recording');
     if (r !== rec) {                                       // switch between the hero and the recording screen
       rec = r; cv.classList.toggle('rec', r); caps.length = 0; lastCell = -1;
-      fade = 0; layout(); fadeTo = quiet() ? 0 : 1; wake();
+      fade = 0; layout(); fadeTo = quiet() ? 0 : 1;
+      if (still || touch) { fade = fadeTo; draw(0); } else wake();   // reduced motion: draw it once, still
       return;
     }
     if (rec && JSON.stringify(recZones()) !== recSig) { layout(); wake(); }
