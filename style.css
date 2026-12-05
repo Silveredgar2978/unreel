@@ -101,6 +101,15 @@ details .field{margin-top:10px;max-width:380px}
 .btn.ghost{background:linear-gradient(180deg,#1b1b1b,#111);color:#fff;border-color:var(--line2);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 1px 2px rgba(0,0,0,.5)}
 .btn.ghost:hover{border-color:#fff}
 .btn.big{padding:15px 26px;font-size:15px}
+/* download: the arrow bounces while packing, then a tick draws itself */
+#zipBtn{gap:10px}
+#zipBtn.packing,#zipBtn.saved{opacity:1!important;cursor:default}
+#zipBtn .dlIcon{display:inline-block;animation:dlBounce .7s ease-in-out infinite}
+#zipBtn.saved{animation:savedPop .45s cubic-bezier(.2,.8,.3,1.4)}
+#zipBtn .tick{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;animation:tickDraw .35s .08s ease-out forwards}
+@keyframes dlBounce{0%,100%{transform:translateY(-2px)}50%{transform:translateY(3px)}}
+@keyframes tickDraw{to{stroke-dashoffset:0}}
+@keyframes savedPop{0%{transform:scale(.97)}60%{transform:scale(1.02)}100%{transform:none}}
 .link{background:none;border:0;color:#fff;font:500 13px 'Inter',sans-serif;margin-left:16px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--dim)}
 
 /* progress */
@@ -115,6 +124,8 @@ details .field{margin-top:10px;max-width:380px}
 .thumb img{width:100%;aspect-ratio:var(--ar,16/9);object-fit:cover;display:block}
 .thumb span{position:absolute;left:6px;bottom:6px;font:500 10.5px var(--mono);background:rgba(0,0,0,.78);color:#fff;padding:2px 6px;border-radius:6px}
 .thumb.off{opacity:.18}
+.thumb.leaving{transition:transform .2s ease-in,opacity .2s ease-in;transform:scale(.6);opacity:0;pointer-events:none}
+.thumb.gone{display:none}
 /* hover a screenshot: what was said right then */
 .thumb[data-say]::before{content:attr(data-say);position:absolute;left:0;right:0;top:0;z-index:1;padding:7px 8px;background:rgba(0,0,0,.86);color:#fff;font:500 11px/1.35 'Inter',sans-serif;text-align:left;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;opacity:0;transform:translateY(-4px);transition:opacity .15s,transform .15s;pointer-events:none}
 .thumb[data-say]:hover::before,.thumb[data-say]:focus-visible::before{opacity:1;transform:none}
@@ -156,6 +167,7 @@ body.recording{overflow:hidden}
 #recPanel .steps{grid-template-columns:1fr}
 #rvStop{width:100%;margin-top:18px}
 #ytWrap.rec{box-shadow:none;border-radius:12px}
+#heroBg.rec{position:fixed;top:0;z-index:31;-webkit-mask-image:none;mask-image:none}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:#fff;color:#000;padding:11px 18px;border-radius:99px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -238,12 +250,6 @@ body.recording{overflow:hidden}
 .pstep.err i::after{content:'!';position:absolute;inset:-4px 0 0;text-align:center;font:800 9px 'Inter',sans-serif}
 .pstep.err span{color:#fff}
 .pstep.skip{opacity:.35}
-/* the folder building itself */
-.tree{margin-top:12px;font:12px/1.7 var(--mono);color:var(--mute);min-height:calc(1.7em * 5)}
-.tree .tl{white-space:nowrap;overflow:hidden;animation:type .35s steps(var(--n,24)) both}
-.tree .tl.root{color:#fff}
-@keyframes type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
-#recPanel .tree{display:none}
 
 /* result */
 .result{margin-top:18px}
