@@ -28,7 +28,7 @@
     const r = tool ? tool.getBoundingClientRect() : null;
     const hero = document.querySelector('.hero');
     const hr = hero ? hero.getBoundingClientRect() : null;
-    text = hr ? { l: hr.left - 30, r: hr.right + 30, t: hr.top + scrollY - 10, b: hr.bottom + scrollY } : null;
+    text = hr ? { l: hr.left - 36, r: hr.right + 36, t: hr.top + scrollY - 24, b: (r ? r.top : hr.bottom) + scrollY } : null;   // the headline area stays clear
     W = document.documentElement.clientWidth;
     H = Math.round(r ? r.top + scrollY + 220 : innerHeight);
     dpr = Math.min(2, devicePixelRatio || 1);
@@ -42,7 +42,7 @@
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
       const i = y * cols + x;
       const fx = ox + x * cw, fy = oy + y * ch, mid = text && fx + FW > text.l && fx < text.r && fy + FH > text.t && fy < text.b;
-      frames.push({ x: fx, y: fy, k: mid ? 0.5 : 1, v: 0, label: hash(i) % 3 === 0, tc: tc(i * 2 % 3600) });
+      frames.push({ x: fx, y: fy, k: mid ? 0 : 1, v: 0, label: hash(i) % 3 === 0, tc: tc(i * 2 % 3600) });
     }
     draw(0);
   }
@@ -72,6 +72,7 @@
 
     for (let i = 0; i < frames.length; i++) {
       const f = frames[i], cx = f.x + FW / 2, cy = f.y + FH / 2;
+      if (!f.k) continue;
       let t = 0;
       if (ptr.on) {
         const d = Math.hypot(sm.x - cx, sm.y - cy);
@@ -128,7 +129,7 @@
     // capture the frame under the (smoothed) cursor when it changes
     if (ptr.on) {
       const i = cellAt(sm.x, sm.y);
-      if (i !== lastCell) { lastCell = i; if (i >= 0 && t - lastCap > 110) { caps.push({ i, t: performance.now() }); lastCap = t; if (caps.length > 6) caps.shift(); } }
+      if (i !== lastCell) { lastCell = i; if (i >= 0 && frames[i].k && t - lastCap > 110) { caps.push({ i, t: performance.now() }); lastCap = t; if (caps.length > 6) caps.shift(); } }
     }
     const more = draw(dt);
     raf = more && visible ? requestAnimationFrame(loop) : 0;
