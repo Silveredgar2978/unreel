@@ -54,10 +54,10 @@ function cookieFrom(req) {
   }
   return '';
 }
-function ipOf(req) { return String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown'; }
+function ipOf(req) { return String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown'; }
 function sameSite(req) {
   const from = req.headers.origin || req.headers.referer || '';
-  return /^https:\/\/((www\.)?useunreel\.com|[\w-]+\.vercel\.app)(\/|$)|^http:\/\/localhost(:\d+)?(\/|$)/.test(from);
+  return /^https:\/\/((www\.)?useunreel\.com|unreel-weld\.vercel\.app|unreel(-[\w-]+)?-edgarvalmana-5934s-projects\.vercel\.app)(\/|$)|^http:\/\/localhost(:\d+)?(\/|$)/.test(from);
 }
 async function readJson(req) {
   if (req.body && typeof req.body === 'object') return req.body;
