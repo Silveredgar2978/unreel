@@ -1,0 +1,12 @@
+# local secrets
+.env
+.env.*
+!.env.example
+
+# tools
+.vercel/
+node_modules/
+
+# system files
+.DS_Store
+Thumbs.db
