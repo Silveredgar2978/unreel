@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<meta name="google-adsense-account" content="ca-pub-1134238138616567">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1134238138616567" crossorigin="anonymous"></script>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<title>Transcripts, timestamps, SRT and VTT explained · Unreel</title>
+<meta name="description" content="What timestamps are, the difference between plain text, SRT and VTT transcripts, and why timestamps make AI much better at understanding videos.">
+<link rel="canonical" href="https://www.useunreel.com/guides/timestamps-srt-vtt-explained.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Unreel">
+<meta property="og:title" content="Transcripts, timestamps, SRT and VTT explained · Unreel">
+<meta property="og:description" content="What timestamps are, the difference between plain text, SRT and VTT transcripts, and why timestamps make AI much better at understanding videos.">
+<meta property="og:url" content="https://www.useunreel.com/guides/timestamps-srt-vtt-explained.html">
+<meta property="og:image" content="https://www.useunreel.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://www.useunreel.com/og.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Transcripts, timestamps, SRT and VTT explained", "description": "What timestamps are, the difference between plain text, SRT and VTT transcripts, and why timestamps make AI much better at understanding videos.", "url": "https://www.useunreel.com/guides/timestamps-srt-vtt-explained.html", "author": {"@type": "Person", "name": "Silver"}, "publisher": {"@type": "Organization", "name": "Unreel"}, "datePublished": "2026-12-06"}</script>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/"><i></i>UNREEL</a>
+  <nav><a href="/guides/">Guides</a><a href="/faq.html">FAQ</a><a href="/">Open the tool</a></nav>
+</header>
+<main class="article">
+<div class="kicker">Guide</div>
+<h1>Transcripts, timestamps, SRT and VTT explained</h1>
+<p class="lede">If you work with video and AI, you’ll keep running into transcript formats: plain text, timestamps, .srt, .vtt. Here’s what each one is and why it matters.</p>
+
+<h2>Why timestamps matter</h2>
+<p>A plain transcript tells the AI <b>what</b> was said. A timestamped transcript also tells it <b>when</b>. That’s what lets it connect words to screenshots (“at 04:12 the speaker points at the graph”), quote exact moments, and tell you where to jump in the video.</p>
+
+<h2>The common formats</h2>
+<h3>Plain text</h3>
+<pre><code>So today we're going to talk about integrals. First, remember the definition...</code></pre>
+<p>Easy to read, but no timing. Fine for a quick summary, weak for detailed questions.</p>
+<h3>Timestamped text</h3>
+<pre><code>[00:12] So today we're going to talk about integrals.
+[00:18] First, remember the definition.</code></pre>
+<p>The simplest useful format. This is what Unreel puts in <code>transcript.txt</code>.</p>
+<h3>SRT (.srt)</h3>
+<pre><code>1
+00:00:12,000 --&gt; 00:00:17,500
+So today we're going to talk about integrals.</code></pre>
+<p>The classic subtitle format. Numbered blocks with a start and end time. Most video editors and players read it.</p>
+<h3>VTT (.vtt)</h3>
+<pre><code>WEBVTT
+
+00:00:12.000 --&gt; 00:00:17.500
+So today we're going to talk about integrals.</code></pre>
+<p>The web version of SRT, used by browsers, YouTube and many meeting tools (Zoom and Teams can export it).</p>
+
+<h2>Where transcripts come from</h2>
+<ul>
+  <li><b>Automatic speech recognition:</b> software listens to the audio and writes it down. Unreel uses Whisper (through Groq) for this.</li>
+  <li><b>Captions:</b> YouTube videos often have captions already. Unreel can use them for YouTube links.</li>
+  <li><b>Your own:</b> if a meeting tool or a video editor already gave you a transcript, paste it or upload the .txt, .srt or .vtt under More options and Unreel uses it instead.</li>
+</ul>
+
+<h2>Tips for better transcripts</h2>
+<ul>
+  <li>Clear audio beats everything. Background music and distance from the mic cause most mistakes.</li>
+  <li>Set the language if it’s not English, instead of relying on auto-detect.</li>
+  <li>Names and technical terms are the most common errors. Check them before quoting.</li>
+</ul>
+<a class="cta" href="/"><b>Try Unreel, free →</b><span>Drop a video or paste a YouTube link. Get screenshots + the full transcript in one folder your AI can read.</span></a>
+</main>
+<footer>UNREEL · video in, folder out · <a href="/guides/">Guides</a> · <a href="/about.html">About</a> · <a href="/faq.html">FAQ</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></footer>
+</body>
+</html>
