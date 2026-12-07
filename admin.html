@@ -10,12 +10,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css?v=1">
+<link rel="stylesheet" href="admin.css?v=2">
 </head>
 <body>
 <header class="top">
   <div class="logo"><i></i>UNREEL <span class="tag">admin</span></div>
   <div class="topr">
+    <span id="live" class="live hidden"><i></i><b id="liveN">0</b> on the site now</span>
     <span id="updated" class="muted"></span>
     <button class="ghost hidden" id="refresh" type="button">Refresh</button>
     <button class="ghost hidden" id="logout" type="button">Sign out</button>
@@ -27,7 +28,7 @@
   <section id="login" class="hidden">
     <form class="card loginCard" id="loginForm" autocomplete="on">
       <h1>Admin</h1>
-      <p class="muted">Private stats for useunreel.com.</p>
+      <p class="muted">Private stats for useunreel.com. 3 wrong tries locks this device for 24 hours.</p>
       <input type="text" name="username" value="admin" autocomplete="username" hidden>
       <input type="password" id="pw" name="password" placeholder="Password" autocomplete="current-password" required maxlength="256">
       <button class="btn" type="submit" id="loginBtn">Sign in</button>
@@ -37,61 +38,78 @@
 
   <!-- DASHBOARD -->
   <section id="dash" class="hidden">
+    <div class="rangebar">
+      <div class="seg" id="range" role="group" aria-label="Time range">
+        <button data-r="today">Today</button><button data-r="yesterday">Yesterday</button><button data-r="7d">7 days</button><button data-r="30d" class="on">30 days</button><button data-r="90d">90 days</button><button data-r="year">Year</button><button data-r="all">All time</button>
+      </div>
+      <span class="muted small" id="rangeNote"></span>
+    </div>
     <p class="lede" id="lede"></p>
 
     <nav class="tabs" role="tablist">
       <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
-      <button role="tab" data-tab="usage" aria-selected="false">How it's used</button>
       <button role="tab" data-tab="visitors" aria-selected="false">Visitors</button>
+      <button role="tab" data-tab="when" aria-selected="false">When</button>
+      <button role="tab" data-tab="usage" aria-selected="false">How it's used</button>
       <button role="tab" data-tab="problems" aria-selected="false">Problems</button>
+      <button role="tab" data-tab="security" aria-selected="false">Security</button>
       <button role="tab" data-tab="guide" aria-selected="false">What it means</button>
     </nav>
 
     <div class="panel" id="overview">
-      <div class="tiles">
-        <div class="tile"><div class="lbl">Visitors today</div><div class="big" data-k="visitors_today">—</div><div class="sub">Since midnight, Monterrey time</div></div>
-        <div class="tile"><div class="lbl">Visitors · 7 days</div><div class="big" data-k="visitors_7d">—</div><div class="sub" id="wow">—</div></div>
-        <div class="tile"><div class="lbl">Unreels · 30 days</div><div class="big" data-k="started_30d">—</div><div class="sub">Times “Unreel it” was pressed</div></div>
-        <div class="tile"><div class="lbl">Downloads · 30 days</div><div class="big" data-k="downloads_30d">—</div><div class="sub">Folders saved</div></div>
-      </div>
+      <div class="tiles" id="tiles"></div>
       <div class="card">
-        <h2>Every day, last 30 days</h2>
-        <p class="note">Visitors and unreels per day. Hover a day for page views and downloads. A spike usually means someone shared the link.</p>
-        <div class="legend"><span><i class="c0"></i>Visitors</span><span><i class="c1"></i>Unreels</span></div>
-        <div class="chart" id="daily"></div>
+        <div class="cardhead">
+          <div><h2 id="mainTitle">Over time</h2><p class="note" id="mainNote">Hover the chart for exact numbers.</p></div>
+          <div class="ctrls">
+            <div class="seg small" id="metric"><button data-m="visitors" class="on">Visitors</button><button data-m="views">Page views</button><button data-m="unreels">Unreels</button><button data-m="downloads">Downloads</button></div>
+            <div class="seg small" id="ctype"><button data-c="line" class="on">Line</button><button data-c="bars">Bars</button></div>
+          </div>
+        </div>
+        <div class="chart" id="main"></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h2>Top countries</h2><p class="note">Where visitors connect from.</p><div class="bars" id="ovCountries"></div></div>
+        <div class="card"><h2>Came from</h2><p class="note">The site they clicked a link on.</p><div class="bars" id="ovReferrers"></div></div>
       </div>
       <div class="card">
         <h2>From visit to download</h2>
-        <p class="note">Last 30 days, as a share of visitors. The biggest drop between two steps is where people get lost.</p>
+        <p class="note">As a share of visitors. The biggest drop between two steps is where people get lost.</p>
         <div class="bars" id="funnel"></div>
       </div>
+    </div>
+
+    <div class="panel hidden" id="visitors">
+      <div class="tiles" id="vtiles"></div>
+      <div class="grid2">
+        <div class="card"><h2>Countries</h2><p class="note">Unique visitors per country.</p><div class="bars" id="countries"></div></div>
+        <div class="card"><h2>Cities</h2><p class="note">Approximate, from the visitor’s internet connection.</p><div class="bars" id="cities"></div></div>
+        <div class="card"><h2>Devices</h2><p class="note">Links only work on a computer, so phone visitors can only upload.</p><div class="donutwrap" id="devices"></div></div>
+        <div class="card"><h2>Operating systems</h2><p class="note">Windows, Mac, iPhone, Android…</p><div class="bars" id="os"></div></div>
+        <div class="card"><h2>Browsers</h2><p class="note">TikTok and Instagram links need Chrome or Edge.</p><div class="bars" id="browsers"></div></div>
+        <div class="card"><h2>Languages</h2><p class="note">The language their browser is set to.</p><div class="bars" id="languages"></div></div>
+        <div class="card"><h2>Came from</h2><p class="note">“Typed / saved link” means no referrer.</p><div class="bars" id="referrers"></div></div>
+        <div class="card"><h2>Pages</h2><p class="note">Which pages people opened.</p><div class="bars" id="pages"></div></div>
+      </div>
+    </div>
+
+    <div class="panel hidden" id="when">
+      <div class="card"><h2>What time they visit</h2><p class="note">Visitors by hour, Monterrey time. Post on social media an hour before the peak.</p><div class="chart short" id="hours"></div></div>
+      <div class="card"><h2>Which day</h2><p class="note">Visitors by day of the week.</p><div class="chart short" id="days"></div></div>
+      <div class="card"><h2>Day × hour</h2><p class="note">Brighter squares = more visitors. Hover a square for the number.</p><div class="heat" id="heat"></div></div>
     </div>
 
     <div class="panel hidden" id="usage">
       <div class="card">
         <h2>Where the videos come from</h2>
-        <p class="note">Loaded = a video was opened. Unreels = “Unreel it” was pressed. Downloads = the folder was saved. Many loads but few downloads means something there is broken or confusing.</p>
+        <p class="note">Loaded = a video was opened. Unreels = “Unreel it” was pressed. Downloads = the folder was saved.</p>
         <div class="tablewrap"><table><thead><tr><th>Source</th><th class="num">Loaded</th><th class="num">Unreels</th><th class="num">Downloads</th></tr></thead><tbody id="sources"></tbody></table></div>
       </div>
       <div class="grid2">
         <div class="card"><h2>What they ask for</h2><p class="note">Share of unreels with each option on.</p><div class="bars" id="choices"></div></div>
-        <div class="card"><h2>How they download</h2><p class="note">Single images, sheets (several screenshots per image) or both.</p><div class="bars" id="packs"></div></div>
-        <div class="card"><h2>Where transcripts come from</h2><p class="note">YouTube captions are free. Whisper sends audio to Groq, which is what costs money.</p><div class="bars" id="tsources"></div></div>
-        <div class="card"><h2>How long a run takes</h2><p class="note">Averages over runs that finished with something to download.</p><div class="bars" id="speed"></div></div>
-      </div>
-    </div>
-
-    <div class="panel hidden" id="visitors">
-      <div class="grid2">
-        <div class="card"><h2>Countries</h2><p class="note">Where visitors connect from.</p><div class="bars" id="countries"></div></div>
-        <div class="card"><h2>Came from</h2><p class="note">The site they clicked a link on. “Typed / saved link” means no referrer.</p><div class="bars" id="referrers"></div></div>
-        <div class="card"><h2>Devices</h2><p class="note">Links only work on a computer, so phone visitors can only upload.</p><div class="bars" id="devices"></div></div>
-        <div class="card"><h2>Browsers</h2><p class="note">TikTok and Instagram links need Chrome or Edge.</p><div class="bars" id="browsers"></div></div>
-      </div>
-      <div class="card">
-        <h2>What time they visit</h2>
-        <p class="note">Visitors by hour, Monterrey time. Good for knowing when to post.</p>
-        <div class="chart short" id="hours"></div>
+        <div class="card"><h2>How they download</h2><p class="note">Single images, sheets or both.</p><div class="bars" id="packs"></div></div>
+        <div class="card"><h2>Where transcripts come from</h2><p class="note">YouTube captions are free. Whisper sends audio to Groq, which costs money.</p><div class="bars" id="tsources"></div></div>
+        <div class="card"><h2>How long a run takes</h2><p class="note">Averages over runs that finished.</p><div class="bars" id="speed"></div></div>
       </div>
     </div>
 
@@ -99,28 +117,40 @@
       <div class="card"><h2>How runs ended</h2><p class="note">Worked = something to download. Stopped = the user pressed Stop. Nothing = ended with nothing to download.</p><div class="bars" id="results"></div></div>
       <div class="card">
         <h2>Recent problems</h2>
-        <p class="note">Runs where screenshots or the transcript failed, newest first. The error is what the user saw.</p>
+        <p class="note">Runs where screenshots or the transcript failed, newest first.</p>
         <div class="tablewrap"><table><thead><tr><th>When</th><th>Source</th><th>Screenshots</th><th>Transcript</th></tr></thead><tbody id="errors"></tbody></table></div>
+      </div>
+    </div>
+
+    <div class="panel hidden" id="security">
+      <div class="card">
+        <h2>Sign-in attempts · last 30 days</h2>
+        <p class="note">Every try to open this page. 3 wrong tries locks that device for 24 hours. 10 wrong tries from anywhere in 1 hour closes sign-in for everyone for an hour. If you see attempts that weren’t you, change ADMIN_PASSWORD in Vercel.</p>
+        <div class="tablewrap"><table><thead><tr><th>When</th><th>Result</th><th>From</th></tr></thead><tbody id="logins"></tbody></table></div>
       </div>
     </div>
 
     <div class="panel hidden" id="guide">
       <div class="card">
         <dl class="dl">
-          <dt>Visitor</dt><dd>One browser. The same person on phone and laptop counts twice. Anonymous: no cookies, names or emails.</dd>
-          <dt>Page view</dt><dd>Each time the page is opened.</dd>
+          <dt>Visitor</dt><dd>One visit from one browser. Unreel doesn’t use cookies, so the same person coming back counts again.</dd>
+          <dt>Page view</dt><dd>Each time a page is opened.</dd>
+          <dt>On the site now</dt><dd>Visitors in the last 30 minutes.</dd>
+          <dt>Time on site</dt><dd>Average length of a visit.</dd>
+          <dt>Bounce</dt><dd>Visits where the person left without doing anything.</dd>
           <dt>Loaded</dt><dd>A video was uploaded or a link was opened.</dd>
           <dt>Unreel</dt><dd>“Unreel it” was pressed.</dd>
-          <dt>Finished</dt><dd>A run ended with screenshots or a transcript ready.</dd>
           <dt>Download</dt><dd>The folder was saved. The clearest sign Unreel was useful.</dd>
-          <dt>Copied prompt</dt><dd>The “copy prompt for AI” button was pressed.</dd>
-          <dt>Time zone</dt><dd>Monterrey time. Everything covers the last 30 days unless it says otherwise.</dd>
+          <dt>Conversion</dt><dd>Downloads ÷ visitors.</dd>
+          <dt>vs before</dt><dd>Compared with the same length of time just before (for “Today”: yesterday up to this hour).</dd>
+          <dt>Location</dt><dd>Country and city come from the internet connection, so they’re approximate.</dd>
+          <dt>Time zone</dt><dd>Monterrey time.</dd>
           <dt>Not counted</dt><dd>Visits before Dec 1, 2026, and people whose ad blocker stops PostHog.</dd>
         </dl>
       </div>
     </div>
   </section>
 </main>
-<script src="admin.js?v=1"></script>
+<script src="admin.js?v=2"></script>
 </body>
 </html>

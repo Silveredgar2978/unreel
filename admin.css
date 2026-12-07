@@ -60,3 +60,33 @@ td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 .dl{display:grid;grid-template-columns:max-content 1fr;gap:10px 20px;font-size:14px}
 .dl dt{font-weight:600}.dl dd{color:var(--mute)}
 @media (max-width:560px){.dl{grid-template-columns:1fr;gap:2px}.dl dd{margin-bottom:10px}#updated{display:none}}
+/* v2 */
+.small{font-size:12px}
+.live{display:flex;align-items:center;gap:6px;color:var(--mute)}
+.live b{color:#fff;font-weight:600}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(74,222,128,.6);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 7px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+.rangebar{position:sticky;top:57px;z-index:9;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0 12px;margin-bottom:6px;background:linear-gradient(#000 80%,transparent)}
+.seg{display:inline-flex;gap:2px;background:#0b0b0b;border:1px solid var(--line2);border-radius:12px;padding:3px;overflow-x:auto;max-width:100%;scrollbar-width:none}
+.seg button{background:none;border:0;color:var(--mute);font:500 13px 'Inter',sans-serif;padding:6px 12px;border-radius:9px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.seg button:hover{color:#fff}
+.seg button.on{background:#fff;color:#000}
+.seg.small button{font-size:12px;padding:5px 10px}
+.cardhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.ctrls{display:flex;gap:8px;flex-wrap:wrap}
+.tile .delta{font-size:12px;margin-top:4px;color:var(--mute)}
+.tile .delta b{font-weight:600}
+.loading .big,.loading .bars,.loading .chart{opacity:.35;transition:opacity .2s}
+.cc{display:inline-block;font:500 10px var(--mono);color:#000;background:#d8d8d8;border-radius:4px;padding:1px 4px;margin-right:7px;vertical-align:1px}
+.donutwrap{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.donutwrap svg{width:150px;height:150px;flex:none}
+.donutwrap .bars{flex:1;min-width:150px}
+.heat{overflow-x:auto}
+.heat table{border-collapse:separate;border-spacing:3px;width:auto}
+.heat td{width:22px;height:22px;padding:0;border:0;border-radius:4px;background:#111}
+.heat th{border:0;padding:0 6px 0 0;font:500 11px 'Inter',sans-serif;color:var(--mute);text-align:right}
+.heat thead th{text-align:center;padding:0 0 4px}
+.okc{color:var(--ok)}.badc{color:var(--bad)}
+@media (max-width:560px){.rangebar{top:53px}.live span{display:none}}
+#tiles{grid-template-columns:repeat(3,1fr)}
+@media (max-width:700px){#tiles{grid-template-columns:repeat(2,1fr)}}
