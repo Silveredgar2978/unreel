@@ -1271,6 +1271,22 @@ async function writeFolder(root, name, files) {
   return dir.name;
 }
 
+// The save place is picked once, then remembered: next time Chrome only asks "Allow on every visit?"
+// (or nothing at all once that is allowed), and the folder goes straight there.
+const DIR_DB = () => new Promise((ok, no) => { const r = indexedDB.open('unreel', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+async function dirGet() { try { const db = await DIR_DB(); return await new Promise(ok => { const q = db.transaction('kv').objectStore('kv').get('saveDir'); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } catch (_) { return null; } }
+async function dirSet(h) { try { const db = await DIR_DB(); db.transaction('kv', 'readwrite').objectStore('kv').put(h, 'saveDir'); } catch (_) {} }
+async function saveDir() {
+  const saved = await dirGet();
+  if (saved) {
+    const opts = { mode: 'readwrite' };
+    if (await saved.queryPermission(opts) === 'granted' || await saved.requestPermission(opts) === 'granted') return saved;
+  }
+  toast('Pick where your folders go (Downloads is a good choice). Unreel remembers it.');
+  const h = await showDirectoryPicker({ id: 'unreel', mode: 'readwrite', startIn: 'downloads' });
+  dirSet(h); return h;
+}
+
 let shareReady = null; // phone: files built, waiting for a second tap (the share menu needs a fresh tap)
 async function exportZip() {
   const btn = $('#zipBtn');
@@ -1278,7 +1294,7 @@ async function exportZip() {
   let root = null, savedAs = '';
   // the folder picker and the share menu must open right after the tap, before any slow work
   if (SAVE === 'folder') {
-    try { root = await showDirectoryPicker({ id: 'unreel', mode: 'readwrite', startIn: 'downloads' }); }
+    try { root = await saveDir(); }
     catch (e) { if (e.name === 'AbortError') return; root = null; }
   }
   if (SAVE === 'share' && shareReady) return shareNow(btn);
@@ -1294,7 +1310,7 @@ async function exportZip() {
     const b = await buildFiles(false);
     if (root) {
       const name = await writeFolder(root, b.folder, b.files);
-      savedAs = 'Folder saved';
+      savedAs = `Saved to ${root.name || 'your folder'}`;
       toast(`Saved “${name}”. Drag the files into your AI.`);
     } else {
       const zip = await U.makeZip(b.files.map(f => ({ ...f, path: `${b.folder}/${f.path}` })));
