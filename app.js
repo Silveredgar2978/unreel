@@ -1142,6 +1142,7 @@ $('#cancelBtn').addEventListener('click', () => { if (S.src === 'yt' && S.live &
 
 /* ---------- 4. export ---------- */
 function refresh() {
+  if (typeof shareReady !== 'undefined' && !$('#zipBtn').classList.contains('packing')) shareReady = null;
   const on = S.frames.filter(f => f.on).length;
   $('#frameCount').textContent = `${on} screenshot${on === 1 ? '' : 's'} in the folder`;
   const removed = S.frames.length - on;
@@ -1194,69 +1195,151 @@ async function makeSheets(frames) {
   return { blobs, per };
 }
 
+/* How the folder leaves the page:
+   phone  → the share menu (send straight to ChatGPT / Claude / Gemini, or Save to Files)
+   computer with Chrome/Edge → a real folder, saved where the user picks
+   anything else → a .zip download */
+const SAVE = (() => {
+  const phone = matchMedia('(pointer:coarse)').matches && innerWidth < 900;
+  try { if (phone && navigator.canShare && navigator.canShare({ files: [new File(['x'], 'a.txt', { type: 'text/plain' })] })) return 'share'; } catch (_) {}
+  if (!phone && 'showDirectoryPicker' in window) return 'folder';
+  return 'zip';
+})();
+const SAVE_LABEL = { share: '↑  Save or send to AI', folder: '↓  Save folder', zip: '↓  Download folder (.zip)' }[SAVE];
+$('#zipBtn').textContent = SAVE_LABEL;
+
+// Build every file of the folder. flat = no subfolders (for the share menu: AI apps take loose files)
+async function buildFiles(flat) {
+  const folder = U.folderName($('#folderName').value || S.title);
+  const frames = S.frames.filter(f => f.on).map((f, i) => ({ t: f.t, blob: f.blob, name: `${U.num(i + 1)}_${U.fmtFile(f.t)}.jpg` }));
+  // Screenshots as single images, sheets (grids), or both. Phone apps take about 20 files, so lots of screenshots go as sheets.
+  let pack = frames.length > 1 ? S.pack : 'shots';
+  if (flat && pack !== 'shots') pack = 'sheets';
+  if (flat && pack === 'shots' && frames.length > 18) pack = 'sheets';
+  const wantSheets = pack !== 'shots', wantFrames = pack !== 'sheets';
+  const fdir = flat ? '' : 'frames/', sdir = flat ? '' : 'sheets/';
+  const files = wantFrames ? frames.map(f => ({ path: `${fdir}${f.name}`, data: f.blob })) : [];
+  const sheetName = i => `${sdir}sheet_${String(i + 1).padStart(2, '0')}.jpg`;
+  let per = 9;
+  if (wantSheets) {
+    const sh = await makeSheets(frames); per = sh.per;
+    sh.blobs.forEach((b, i) => files.push({ path: sheetName(i), data: b }));
+  }
+  const refs = frames.map((f, i) => wantFrames ? `${fdir}${f.name}` : sheetName(Math.floor(i / per)));
+
+  const hasTranscript = !!(S.segments.length || S.plain);
+  const [start, end] = S.duration ? getRange() : [0, 0];
+  const groups = U.assign(frames, S.segments);
+  const notes = $('#notes').value.trim();
+
+  files.unshift({ path: flat ? 'README_for_AI.txt' : 'README_for_AI.md', data: U.buildReadme({
+    title: S.title || folder, fileName: S.src === 'yt' ? S.ytUrl : (S.file && S.file.name), duration: S.duration, start, end,
+    frames, groups, segments: S.segments, plain: S.plain, notes,
+    transcriptSource: S.tsource, sheets: wantSheets, pack, refs, perSheet: per, hasTranscript,
+  }) });
+  if (hasTranscript) files.push({ path: 'transcript.txt', data: U.transcriptText(S.segments, S.plain) });
+  if (!flat) files.push({ path: 'timeline.json', data: JSON.stringify({
+    title: S.title || folder, duration: S.duration, notes,
+    screenshots: frames.map((f, i) => ({ n: i + 1, time: +f.t.toFixed(2), file: refs[i], said: (groups[i] || []).map(s => s.text).join(' ') })),
+    transcript: S.segments.length ? S.segments.map(s => ({ start: +s.start.toFixed(2), end: +(s.end || s.start).toFixed(2), text: s.text })) : S.plain,
+  }, null, 2) });
+  return { folder, files, pack, count: frames.length, hasTranscript };
+}
+
+function aiPrompt() {
+  const notes = $('#notes').value.trim();
+  return 'I’m sharing screenshots and the transcript of a video. Read README_for_AI first. It has the full timeline and matches each screenshot to what is being said at that moment.' + (notes ? '\n\n' + notes : '');
+}
+
+const MIME = { jpg: 'image/jpeg', txt: 'text/plain', md: 'text/markdown', json: 'application/json' };
+const toFile = f => new File([f.data], f.path.split('/').pop(), { type: MIME[f.path.split('.').pop()] || 'application/octet-stream' });
+
+// Save into a folder the user picks (Chrome / Edge on a computer). Never overwrites: "video", "video (2)", …
+async function writeFolder(root, name, files) {
+  let dir, n = 1;
+  for (;;) {
+    const nm = n === 1 ? name : `${name} (${n})`;
+    try { await root.getDirectoryHandle(nm); n++; continue; } catch (_) {}
+    dir = await root.getDirectoryHandle(nm, { create: true }); break;
+  }
+  for (const f of files) {
+    const parts = f.path.split('/'); let d = dir;
+    for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p, { create: true });
+    const w = await (await d.getFileHandle(parts.at(-1), { create: true })).createWritable();
+    await w.write(f.data); await w.close();
+  }
+  return dir.name;
+}
+
+let shareReady = null; // phone: files built, waiting for a second tap (the share menu needs a fresh tap)
 async function exportZip() {
-  const btn = $('#zipBtn'), label = btn.dataset.label || (btn.dataset.label = btn.textContent);
+  const btn = $('#zipBtn');
   if (btn.classList.contains('packing')) return;
+  let root = null, savedAs = '';
+  // the folder picker and the share menu must open right after the tap, before any slow work
+  if (SAVE === 'folder') {
+    try { root = await showDirectoryPicker({ id: 'unreel', mode: 'readwrite', startIn: 'downloads' }); }
+    catch (e) { if (e.name === 'AbortError') return; root = null; }
+  }
+  if (SAVE === 'share' && shareReady) return shareNow(btn);
   btn.disabled = true; btn.classList.remove('saved'); btn.classList.add('packing');
   btn.innerHTML = '<span class="dlIcon" aria-hidden="true">↓</span>Packing your folder…';
-  let saved = false;
   try {
-    const folder = U.folderName($('#folderName').value || S.title);
-    const frames = S.frames.filter(f => f.on).map((f, i) => ({ t: f.t, blob: f.blob, name: `${U.num(i + 1)}_${U.fmtFile(f.t)}.jpg` }));
-    // Screenshots as single images, sheets (grids), or both
-    const pack = frames.length > 1 ? S.pack : 'shots';
-    const wantSheets = pack !== 'shots', wantFrames = pack !== 'sheets';
-    const files = wantFrames ? frames.map(f => ({ path: `${folder}/frames/${f.name}`, data: f.blob })) : [];
-    const sheetName = i => `sheets/sheet_${String(i + 1).padStart(2, '0')}.jpg`;
-    let per = 9;
-    if (wantSheets) {
-      const sh = await makeSheets(frames); per = sh.per;
-      sh.blobs.forEach((b, i) => files.push({ path: `${folder}/${sheetName(i)}`, data: b }));
+    if (SAVE === 'share') {
+      const b = await buildFiles(true);
+      shareReady = { ...b, list: b.files.map(toFile) };
+      btn.classList.remove('packing'); btn.disabled = false;
+      return shareNow(btn);
     }
-    const refs = frames.map((f, i) => wantFrames ? `frames/${f.name}` : sheetName(Math.floor(i / per)));
-
-    const hasTranscript = !!(S.segments.length || S.plain);
-    const [start, end] = S.duration ? getRange() : [0, 0];
-    const groups = U.assign(frames, S.segments);
-    const notes = $('#notes').value.trim();
-
-    files.unshift({ path: `${folder}/README_for_AI.md`, data: U.buildReadme({
-      title: S.title || folder, fileName: S.src === 'yt' ? S.ytUrl : (S.file && S.file.name), duration: S.duration, start, end,
-      frames, groups, segments: S.segments, plain: S.plain, notes,
-      transcriptSource: S.tsource, sheets: wantSheets, pack, refs, perSheet: per, hasTranscript,
-    }) });
-    if (hasTranscript) files.push({ path: `${folder}/transcript.txt`, data: U.transcriptText(S.segments, S.plain) });
-    files.push({ path: `${folder}/timeline.json`, data: JSON.stringify({
-      title: S.title || folder, duration: S.duration, notes,
-      screenshots: frames.map((f, i) => ({ n: i + 1, time: +f.t.toFixed(2), file: refs[i], said: (groups[i] || []).map(s => s.text).join(' ') })),
-      transcript: S.segments.length ? S.segments.map(s => ({ start: +s.start.toFixed(2), end: +(s.end || s.start).toFixed(2), text: s.text })) : S.plain,
-    }, null, 2) });
-
-    const zip = await U.makeZip(files);
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(zip); a.download = folder + '.zip';
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    saved = true;
-    toast('Unzip it and drop the files into your AI.');
-    track('folder_downloaded', { source: srcName(), as: pack, screenshots: frames.length, transcript: hasTranscript });
+    const b = await buildFiles(false);
+    if (root) {
+      const name = await writeFolder(root, b.folder, b.files);
+      savedAs = 'Folder saved';
+      toast(`Saved “${name}”. Drag the files into your AI.`);
+    } else {
+      const zip = await U.makeZip(b.files.map(f => ({ ...f, path: `${b.folder}/${f.path}` })));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(zip); a.download = b.folder + '.zip';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      savedAs = 'Saved to Downloads';
+      toast('Unzip it and drop the files into your AI.');
+    }
+    track('folder_downloaded', { source: srcName(), as: b.pack, screenshots: b.count, transcript: b.hasTranscript, how: root ? 'folder' : 'zip' });
   } catch (e) {
     toast('Export failed: ' + e.message);
   }
   btn.classList.remove('packing');
-  if (saved) {
-    btn.classList.add('saved');
-    btn.innerHTML = '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>Saved to Downloads';
-    await sleep(2200);
-    btn.classList.remove('saved');
+  if (savedAs) await showSaved(btn, savedAs);
+  btn.textContent = SAVE_LABEL; refresh();
+}
+
+async function shareNow(btn) {
+  const r = shareReady;
+  try {
+    await navigator.share({ files: r.list, title: r.folder, text: aiPrompt() });
+    shareReady = null;
+    track('folder_downloaded', { source: srcName(), as: r.pack, screenshots: r.count, transcript: r.hasTranscript, how: 'share' });
+    await showSaved(btn, 'Sent');
+    btn.textContent = SAVE_LABEL; refresh();
+  } catch (e) {
+    if (e.name === 'AbortError') { btn.textContent = SAVE_LABEL; return; } // closed the menu: keep the files ready
+    if (e.name === 'NotAllowedError') { btn.textContent = '↑  Ready. Tap to send'; return; } // the tap expired while packing
+    shareReady = null; toast('Couldn’t open the share menu: ' + e.message); btn.textContent = SAVE_LABEL; refresh();
   }
-  btn.textContent = label; refresh();
+}
+
+async function showSaved(btn, text) {
+  btn.classList.add('saved');
+  btn.innerHTML = `<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>${text}`;
+  await sleep(2200);
+  btn.classList.remove('saved');
 }
 $('#zipBtn').addEventListener('click', exportZip);
+['#notes', '#folderName'].forEach(id => $(id).addEventListener('input', () => { shareReady = null; }));
 
 $('#copyBtn').addEventListener('click', async () => {
-  const notes = $('#notes').value.trim();
-  const p = 'I’m sharing screenshots and the transcript of a video. Read README_for_AI.md first. It has the full timeline and matches each screenshot to what is being said at that moment.' + (notes ? '\n\n' + notes : '');
+  const p = aiPrompt();
   try { await navigator.clipboard.writeText(p); toast('Prompt copied.'); track('prompt_copied'); }
   catch (_) { toast('Couldn’t copy on this browser.'); }
 });
