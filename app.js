@@ -1343,3 +1343,19 @@ $('#copyBtn').addEventListener('click', async () => {
 });
 
 refresh();
+
+/* ---------- "See demo" video pop-up ---------- */
+(() => {
+  const dlg = $('#demoDlg'), vid = $('#demoVid'), btn = $('#demoBtn');
+  if (!dlg || !btn) return;
+  btn.addEventListener('click', () => {
+    if (!vid.src) vid.src = '/demo/unreel-demo.mp4';      // only download the video when someone asks for it
+    dlg.showModal(); vid.currentTime = 0; vid.play().catch(() => {});
+    track('demo_opened');
+  });
+  const close = () => dlg.close();
+  $('#demoX').addEventListener('click', close);
+  dlg.addEventListener('click', e => { if (e.target === dlg) close(); });   // click outside the video
+  dlg.addEventListener('close', () => vid.pause());
+  vid.addEventListener('ended', () => track('demo_finished'));
+})();
