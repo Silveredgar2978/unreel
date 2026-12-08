@@ -51,7 +51,7 @@ function tStatus(msg, err) {
 function segmented(id, key, onChange) {
   $$(`#${id} button`).forEach(b => b.addEventListener('click', () => {
     if (S.busy) return;
-    $$(`#${id} button`).forEach(x => x.classList.toggle('on', x === b));
+    $$(`#${id} button`).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
     S[key] = b.dataset.v; onChange(b.dataset.v);
   }));
 }
@@ -97,6 +97,10 @@ segmented('smode', 'src', v => {
 
 /* ---------- 1. load video ---------- */
 const drop = $('#drop');
+// keyboard: Enter or Space on the drop box opens the file picker
+drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } });
+// toggle buttons tell screen readers which one is selected
+$$('.seg button').forEach(b => b.setAttribute('aria-pressed', b.classList.contains('on')));
 $('#file').addEventListener('change', e => loadFile(e.target.files[0]));
 ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
@@ -1159,7 +1163,7 @@ function refresh() {
     : 'Single images keep every detail, best when there’s text or code on screen.';
   if (!S.packPicked) {
     S.pack = many ? 'sheets' : 'shots';
-    $$('#pack button').forEach(b => b.classList.toggle('on', b.dataset.v === S.pack));
+    $$('#pack button').forEach(b => { b.classList.toggle('on', b.dataset.v === S.pack); b.setAttribute('aria-pressed', b.dataset.v === S.pack); });
   }
 }
 
