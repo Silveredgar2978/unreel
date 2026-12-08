@@ -347,3 +347,10 @@ button,summary,label,a{touch-action:manipulation}
   .more summary{padding:10px 0}
   .stepper button{width:38px;height:38px}
 }
+/* footer on phones: brand on its own line, links in a clean row below */
+footer{padding:40px 24px 60px}
+@media (max-width:560px){
+  footer{font-size:0;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;letter-spacing:.04em;padding:40px 16px calc(60px + env(safe-area-inset-bottom))}
+  footer::before{content:'UNREEL \00B7  video in, folder out';display:block;width:100%;font-size:11px;margin-bottom:6px}
+  footer a{font-size:11px}
+}
