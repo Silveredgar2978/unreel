@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261219">
+<link rel="stylesheet" href="style.css?v=20261220">
 <meta name="google-adsense-account" content="ca-pub-1134238138616567">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1134238138616567" crossorigin="anonymous"></script>
 <link rel="canonical" href="https://www.useunreel.com/">
@@ -30,6 +30,7 @@
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
+<a class="skip" href="#tool">Skip to the tool</a>
 <canvas id="heroBg" aria-hidden="true"></canvas>
 
 <header class="top">
@@ -50,7 +51,7 @@
       <button data-v="yt">Paste a link</button>
     </div>
 
-    <label class="drop" id="drop">
+    <label class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a video to upload (mp4, mov, webm)">
       <input type="file" id="file" accept="video/*" hidden>
       <strong>Drop a video here</strong>
       <span>or click to choose one · mp4, mov, webm</span>
@@ -150,7 +151,7 @@
     <!-- progress -->
     <div class="progress hidden" id="progress">
       <div class="pbar"><i id="pfill"></i></div>
-      <div class="steps">
+      <div class="steps" aria-live="polite">
         <div class="pstep" id="stepShots"><i></i><b>Screenshots</b><span></span></div>
         <div class="pstep" id="stepTrans"><i></i><b>Transcript</b><span></span></div>
       </div>
@@ -160,7 +161,7 @@
     <div class="result hidden" id="result">
       <div class="done">
         <div>
-          <b id="doneTitle">Your folder is ready</b>
+          <b id="doneTitle" aria-live="polite">Your folder is ready</b>
           <span class="summary" id="summary"></span>
         </div>
         <div class="pack hidden" id="packRow">
@@ -182,7 +183,7 @@
         <div><span class="tip">Click a screenshot to remove it</span><button class="link hidden" id="restoreBtn">Restore</button></div>
       </div>
       <div class="grid" id="grid"></div>
-      <div class="status" id="transStatus"></div>
+      <div class="status" id="transStatus" role="status" aria-live="polite"></div>
       <details class="tdetails hidden" id="tdetails"><summary>Show transcript</summary><div class="tview" id="tview"></div></details>
     </div>
   </section>
@@ -190,17 +191,17 @@
   <div class="ad hidden" data-slot="mid"><small>ADVERTISEMENT</small></div>
 
   <section class="how" id="how">
-    <div><b>1. Drop a video</b><p>A file from your computer or phone, or a YouTube, TikTok or Instagram link.</p></div>
-    <div><b>2. Press Unreel it</b><p>It grabs the screenshots that matter and writes down every word, with timestamps.</p></div>
-    <div><b>3. Give the folder to any AI</b><p>Screenshots + transcript + a README that tells the AI what happens at each moment.</p></div>
-    <div><b>Private by default</b><p>Screenshots are made on your device. Your video is never uploaded. Only the audio is sent, and only to write the transcript.</p></div>
+    <div><h2>1. Drop a video</h2><p>A file from your computer or phone, or a YouTube, TikTok or Instagram link.</p></div>
+    <div><h2>2. Press Unreel it</h2><p>It grabs the screenshots that matter and writes down every word, with timestamps.</p></div>
+    <div><h2>3. Give the folder to any AI</h2><p>Screenshots + transcript + a README that tells the AI what happens at each moment.</p></div>
+    <div><h2>Private by default</h2><p>Screenshots are made on your device. Your video is never uploaded. Only the audio is sent, and only to write the transcript.</p></div>
   </section>
 
   <div class="ad hidden" data-slot="bottom"><small>ADVERTISEMENT</small></div>
 </main>
 
 <footer>UNREEL · video in, folder out · <a href="/guides/">Guides</a> · <a href="/about.html">About</a> · <a href="/faq.html">FAQ</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></footer>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 /* ===== ADS (Google AdSense) =====
@@ -214,7 +215,7 @@ window.UNREEL_ADS = {
 </script>
 <script src="ads.js"></script>
 <script src="lib.js?v=20261219"></script>
-<script src="app.js?v=20261219"></script>
+<script src="app.js?v=20261220"></script>
 <script src="bg.js?v=20261219"></script>
 </body>
 </html>
