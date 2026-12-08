@@ -32,6 +32,7 @@ $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   const btn = $('#loginBtn'); btn.disabled = true; btn.textContent = 'Checking…'; $('#loginErr').textContent = '';
   const { status, j } = await api('login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#pw').value }) });
+  if (status === 200) { try { localStorage.setItem('unreel_me', '1'); localStorage.setItem('va-disable', 'true'); } catch (_) {} }   // you: hide your own visits from the stats
   btn.disabled = false; btn.textContent = 'Sign in';
   if (status === 200) { $('#pw').value = ''; load(); }
   else { $('#loginErr').textContent = j.error || 'Could not sign in.'; if (status === 429) { btn.disabled = true; $('#pw').disabled = true; } }

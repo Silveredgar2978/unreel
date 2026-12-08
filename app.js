@@ -1,28 +1,6 @@
 /* Unreel — app logic */
 
-/* ---------- anonymous usage stats (PostHog) ----------
-   Counts what people do (loaded a video, pressed Unreel it, downloaded) so we know what's used.
-   Never sends the video, the link, the transcript or anything personal. No cookies: each visit is anonymous. */
-const PH_KEY = 'phc_v97Tcg255y5yMDzfUB8UfbamkNkGnsKSvHpbyP9GSg25';                                    // PostHog project key (phc_…). Empty = stats off.
-const PH_HOST = 'https://us.i.posthog.com';
-const phQueue = [];
-function track(event, props) {
-  if (!PH_KEY) return;
-  if (window.posthog && window.posthog.capture) window.posthog.capture(event, props || {});
-  else phQueue.push([event, props]);
-}
-if (PH_KEY) {
-  const s = document.createElement('script');
-  s.async = true; s.src = PH_HOST.replace('.i.posthog.com', '-assets.i.posthog.com') + '/static/array.js';
-  s.onload = () => {
-    window.posthog.init(PH_KEY, {
-      api_host: PH_HOST, persistence: 'memory', person_profiles: 'never',
-      autocapture: false, capture_pageview: true, capture_pageleave: true, disable_session_recording: true, ip: false,
-    });
-    phQueue.splice(0).forEach(([e, p]) => window.posthog.capture(e, p || {}));
-  };
-  document.head.appendChild(s);
-}
+/* anonymous usage stats: see stats.js (track, trackError) */
 const srcName = () => S.src === 'file' ? 'upload' : S.plat;      // upload / youtube / tiktok / instagram
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -47,6 +25,7 @@ function toast(msg) {
 }
 function tStatus(msg, err) {
   const el = $('#transStatus'); el.textContent = msg || ''; el.classList.toggle('err', !!err);
+  if (err) trackError('transcript', msg);
 }
 function segmented(id, key, onChange) {
   $$(`#${id} button`).forEach(b => b.addEventListener('click', () => {
@@ -127,7 +106,7 @@ async function loadFile(f) {
   S.file = f; S.url = URL.createObjectURL(f); S.name = U.slug(f.name);
   S.title = f.name.replace(/\.[^.]+$/, '') || 'video';
   video.src = S.url;
-  try { await waitFor(video, 'loadedmetadata'); } catch (e) { return toast(e.message); }
+  try { await waitFor(video, 'loadedmetadata'); } catch (e) { trackError('load_file', e.message); return toast(e.message); }
   S.duration = isFinite(video.duration) ? video.duration : 0;
   if (!S.duration) toast('Couldn’t read the video length. Try converting it to .mp4.');
 
@@ -291,6 +270,7 @@ async function loadYouTube() {
   } catch (e) {
     S.linkKey = null; S.loadedText = null;
     toast('Couldn’t load that video: ' + e.message);
+    trackError('load_link', e.message);
   }
   linkDone();
 }
@@ -878,6 +858,7 @@ $('#tFile').addEventListener('change', async e => {
 
 /* ---------- the one button ---------- */
 function stepUI(id, state, text) {
+  if (state === 'err' && id === 'stepShots') trackError('screenshots', text);
   const el = $('#' + id);
   el.className = 'pstep ' + state;          // '', 'run', 'ok', 'err', 'skip'
   el.querySelector('span').textContent = text || '';
@@ -1324,6 +1305,7 @@ async function exportZip() {
     track('folder_downloaded', { source: srcName(), as: b.pack, screenshots: b.count, transcript: b.hasTranscript, how: root ? 'folder' : 'zip' });
   } catch (e) {
     toast('Export failed: ' + e.message);
+    trackError('export', e.message);
   }
   btn.classList.remove('packing');
   if (savedAs) await showSaved(btn, savedAs);
@@ -1341,7 +1323,7 @@ async function shareNow(btn) {
   } catch (e) {
     if (e.name === 'AbortError') { btn.textContent = SAVE_LABEL; return; } // closed the menu: keep the files ready
     if (e.name === 'NotAllowedError') { btn.textContent = '↑  Ready. Tap to send'; return; } // the tap expired while packing
-    shareReady = null; toast('Couldn’t open the share menu: ' + e.message); btn.textContent = SAVE_LABEL; refresh();
+    shareReady = null; toast('Couldn’t open the share menu: ' + e.message); trackError('share', e.message); btn.textContent = SAVE_LABEL; refresh();
   }
 }
 
@@ -1361,3 +1343,19 @@ $('#copyBtn').addEventListener('click', async () => {
 });
 
 refresh();
+
+/* ---------- "See demo" video pop-up ---------- */
+(() => {
+  const dlg = $('#demoDlg'), vid = $('#demoVid'), btn = $('#demoBtn');
+  if (!dlg || !btn) return;
+  btn.addEventListener('click', () => {
+    if (!vid.src) vid.src = '/demo/unreel-demo.mp4';      // only download the video when someone asks for it
+    dlg.showModal(); vid.currentTime = 0; vid.play().catch(() => {});
+    track('demo_opened');
+  });
+  const close = () => dlg.close();
+  $('#demoX').addEventListener('click', close);
+  dlg.addEventListener('click', e => { if (e.target === dlg) close(); });   // click outside the video
+  dlg.addEventListener('close', () => vid.pause());
+  vid.addEventListener('ended', () => track('demo_finished'));
+})();
