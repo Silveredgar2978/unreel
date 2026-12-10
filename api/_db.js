@@ -24,11 +24,16 @@ export const hashKey = k => crypto.createHash('sha256').update(String(k)).digest
 export const newKey = () => 'unr_' + crypto.randomBytes(24).toString('base64url');
 const KEY = /^unr_[A-Za-z0-9_-]{32}$/;
 
-// key from "Authorization: Bearer unr_…" or "x-api-key: unr_…" → account hash, or null
+// key from "Authorization: Bearer unr_…" or "x-api-key: unr_…" → account id, or null.
+// Keys made from the dashboard point to their user's account (key:<hash> → account id).
+// Older keys made without an account are their own account (acct:<hash>).
+export const keyFrom = req => String(req.headers['x-api-key'] || req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
 export async function account(req) {
-  const raw = String(req.headers['x-api-key'] || req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  const raw = keyFrom(req);
   if (!KEY.test(raw)) return null;
   const h = hashKey(raw);
+  const owner = await redis('GET', 'key:' + h);
+  if (owner) { redis('HSET', 'keyuse:' + owner, h.slice(0, 12), Date.now()).catch(() => {}); return owner; }
   return (await redis('EXISTS', 'acct:' + h)) ? h : null;
 }
 export const credits = async h => +(await redis('HGET', 'acct:' + h, 'credits')) || 0;

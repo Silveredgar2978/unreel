@@ -1,18 +1,15 @@
-// /api page: live code panel (tabs, editable link, Run) + key box (free key, balance, buy).
-// The key stays in this browser only (localStorage).
+// /api page: live code panel (platform tabs, language picker, editable fields, Run) + sign-in aware buttons.
 (function () {
-  const $ = s => document.querySelector(s), K = 'unreel_api_key', API = 'https://www.useunreel.com/api/v1/transcript';
-  const box = $('#kbKey'), msg = t => { $('#kbMsg').textContent = t; };
-  box.value = localStorage.getItem(K) || '';
-  box.addEventListener('change', () => localStorage.setItem(K, box.value.trim()));
-  const key = () => box.value.trim();
-  const call = async (path, opt = {}) => {
-    const r = await fetch(path, { ...opt, headers: { ...(key() ? { Authorization: 'Bearer ' + key() } : {}) } });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error || 'Something went wrong.');
-    return j;
-  };
+  const $ = s => document.querySelector(s), API = 'https://www.useunreel.com/api/v1/transcript';
+  const key = () => localStorage.getItem('unreel_api_key') || '';
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const toast = t => { const d = document.createElement('div'); d.className = 'toastx'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1500); };
+
+  // signed in? then every "Get your free API key" button goes straight to the dashboard
+  fetch('/api/v1/account?a=me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(me => {
+    if (!me) return;
+    document.querySelectorAll('[data-cta]').forEach(a => { a.href = '/dashboard'; if (a.classList.contains('pill')) a.textContent = 'Dashboard'; });
+  }).catch(() => {});
 
   /* ---------- code panel ---------- */
   const LINKS = { youtube: 'https://www.youtube.com/watch?v=jNQXAC9IVRw', tiktok: 'https://www.tiktok.com/@user/video/7300000000000000000',
@@ -64,18 +61,16 @@ Header: Authorization: Bearer ${KEYV}
     $('#fLink').addEventListener('input', e => { st.link = e.target.value; });
     $('#fFmt').addEventListener('change', e => { st.format = e.target.value; });
     const l = $('#fLng'); if (l) l.addEventListener('change', e => { st.lang = e.target.value; });
-    $('#runNote').textContent = key() ? 'Runs with your key.' : 'No key yet: Run shows a sample.';
   }
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
     document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
     st.plat = b.dataset.p; st.link = LINKS[st.plat]; render(); $('#out').classList.add('hidden');
   });
   $('#lang').onchange = e => { st.tab = e.target.value; render(); };
-  box.addEventListener('input', render);
   render();
 
   $('#copy').onclick = async () => {
-    try { await navigator.clipboard.writeText(plain()); $('#copy span').textContent = 'Copied'; setTimeout(() => { $('#copy span').textContent = 'Copy'; }, 1400); } catch (_) {}
+    try { await navigator.clipboard.writeText(plain()); toast('Copied'); } catch (_) {}
   };
 
   const SAMPLE = {
@@ -89,7 +84,7 @@ Header: Authorization: Bearer ${KEYV}
   $('#run').onclick = async () => {
     const btn = $('#run');
     if (!key()) {
-      show('Sample response (YouTube) · get a free key to run your own link', SAMPLE[st.format]);
+      show('Sample answer · sign up free to run your own link', SAMPLE[st.format]);
       return;
     }
     btn.disabled = true; btn.textContent = 'Running…'; show('Response', 'Working on it…');
@@ -104,35 +99,4 @@ Header: Authorization: Bearer ${KEYV}
     btn.disabled = false; btn.textContent = 'Run';
   };
 
-  /* ---------- key box ---------- */
-  if (new URLSearchParams(location.search).get('paid')) msg('Payment done. Your credits show up in a few seconds. Tap “Check balance”.');
-
-  async function newKey(btn) {
-    if (key() && !confirm('Make a new key? Your current one keeps working.')) return;
-    btn.disabled = true;
-    try {
-      const r = await fetch('/api/v1/account?a=new', { method: 'POST' });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || 'Something went wrong.');
-      box.value = j.key; localStorage.setItem(K, j.key);
-      try { await navigator.clipboard.writeText(j.key); } catch (_) {}
-      msg(`Your key is copied. ${j.credits} free credits. Save it somewhere safe: we can’t show it again. Now hit Run above.`);
-    } catch (err) { msg(err.message); }
-    btn.disabled = false;
-  }
-  $('#kbNew').onclick = e => newKey(e.target);
-  
-  $('#kbBal').onclick = async e => {
-    if (!key()) return msg('Paste your key first, or get a free one.');
-    e.target.disabled = true;
-    try { const j = await call('/api/v1/account'); msg(`${j.credits.toLocaleString()} credits left · ${j.calls} calls so far.`); }
-    catch (err) { msg(err.message); }
-    e.target.disabled = false;
-  };
-  $('#kbBuy').onclick = async e => {
-    if (!key()) return msg('Get a free key first, then add credits to it.');
-    e.target.disabled = true;
-    try { const j = await call('/api/v1/account?a=buy&packs=1', { method: 'POST' }); location.href = j.url; }
-    catch (err) { msg(err.message); e.target.disabled = false; }
-  };
 })();

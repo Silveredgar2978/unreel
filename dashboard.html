@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/api.css?v=3">
+<title>Dashboard · Unreel API</title>
+</head>
+<body>
+<header class="hd"><div class="hin">
+  <a class="logo" href="/api"><i></i>UNREEL</a>
+  <div style="display:flex;gap:8px"><a class="pill" href="/api#docs">Docs</a><button class="pill" id="out">Sign out</button></div>
+</div></header>
+<main class="dash hidden" id="dash">
+  <h1>Dashboard</h1>
+  <p class="hi" id="hi"></p>
+
+  <div class="stats">
+    <div class="box"><small>Credits left</small><b id="cr">0</b></div>
+    <div class="box"><small>Minutes</small><b id="mins">0</b></div>
+    <div class="box"><small>Calls made</small><b id="calls">0</b></div>
+  </div>
+
+  <div class="box">
+    <div class="top"><h2>API keys</h2><button class="btn sm" id="newKey">+ Create key</button></div>
+    <table class="keys"><thead><tr><th>Name</th><th>Key</th><th>Last used</th><th></th></tr></thead><tbody id="kl"></tbody></table>
+    <p class="empty hidden" id="noKeys">No keys yet. Create one to start.</p>
+  </div>
+
+  <div class="box" id="buyBox">
+    <div class="top"><h2>Buy credits</h2></div>
+    <div class="packs" id="packs"></div>
+    <div class="buy"><p>1 credit = 1 minute of video. Credits never expire. Paid securely with Stripe.</p><button class="btn" id="buy">Continue to payment</button></div>
+  </div>
+
+  <div class="box">
+    <div class="top"><h2>Quickstart</h2><a class="pill" href="/api#docs">Full docs</a></div>
+    <div class="code"><pre id="qs" style="min-height:0"></pre></div>
+  </div>
+</main>
+
+<div class="modal hidden" id="mk"><div class="box">
+  <h2>Create an API key</h2>
+  <label class="lb" for="kn">Name</label>
+  <input class="in" id="kn" maxlength="40" placeholder="My app">
+  <div class="row" style="justify-content:flex-end;margin-top:18px"><button class="btn ghost sm" id="mkNo">Cancel</button><button class="btn sm" id="mkGo">Create key</button></div>
+</div></div>
+
+<div class="modal hidden" id="show"><div class="box">
+  <h2>Your new API key</h2>
+  <div class="key" id="theKey"></div>
+  <p>Copy it now and keep it safe. For your security we can’t show it again.</p>
+  <div class="row" style="justify-content:flex-end;margin-top:18px"><button class="btn ghost sm" id="cp">Copy</button><button class="btn sm" id="done">Done</button></div>
+</div></div>
+<script src="/dashboard.js?v=1"></script>
+</body>
+</html>
