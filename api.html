@@ -27,61 +27,133 @@
 <meta name="twitter:image" content="https://www.useunreel.com/og-v2.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "AboutPage", "name": "About Unreel", "url": "https://www.useunreel.com/api"}</script>
 <style>
-.article pre{font:13px/1.55 var(--mono);background:#0a0a0a;border:1px solid var(--line2);border-radius:10px;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere;color:#e8e8e8;margin:0 0 16px}
-.article pre code{background:none;border:0;padding:0}
-.outline{position:relative;display:inline-block;white-space:nowrap;letter-spacing:-.025em;color:#fff;-webkit-text-stroke:2px #fff}
-/* same trick as the home page: a black copy on top hides the inner stroke + overlap lines */
+.apiwrap{max-width:1180px;margin:0 auto;padding:64px 24px 40px}
+.hero2{display:grid;grid-template-columns:1fr 1.05fr;gap:56px;align-items:start}
+.badge{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:999px;padding:6px 12px 6px 8px;font-size:13px;color:#cfcfcf}
+.badge i{width:14px;height:14px;border:2.5px solid #fff;border-radius:50%;position:relative}
+.badge i::after{content:"";position:absolute;inset:2.5px;background:#fff;border-radius:50%}
+.hero2 h1{font-weight:800;font-size:clamp(40px,5.4vw,64px);line-height:1.02;letter-spacing:-.045em;margin:22px 0 20px}
+.outline{position:relative;display:inline-block;white-space:nowrap;letter-spacing:-.025em;color:#fff;-webkit-text-stroke:3px #fff}
 .outline::after{content:attr(data-text);position:absolute;left:0;top:0;color:#000;-webkit-text-stroke:0}
-.keybox{border:1px solid var(--line2);border-radius:var(--r);padding:20px;margin:8px 0 24px}
-.keybox button{font:800 15px Inter,sans-serif;background:#fff;color:#000;border:0;border-radius:999px;padding:12px 20px;cursor:pointer;margin:4px 8px 4px 0}
-.keybox button.ghost{background:none;color:#fff;border:1px solid var(--line2)}
-.keybox button:disabled{opacity:.5;cursor:default}
-.keybox input{width:100%;font:13px var(--mono);background:#000;color:#fff;border:1px solid var(--line2);border-radius:8px;padding:10px 12px;margin:10px 0}
-.keybox .msg{color:var(--mute);font-size:14px;margin:6px 0 0}
+.hero2 .lede{color:var(--mute);font-size:18px;line-height:1.6;max-width:520px;margin-bottom:28px}
+.abtn{display:inline-block;font:800 16px Inter,sans-serif;background:#fff;color:#000;border:0;border-radius:999px;padding:16px 26px;cursor:pointer;text-decoration:none}
+.abtn.ghost{background:none;color:#fff;border:1px solid var(--line2)}
+.abtn:disabled{opacity:.5;cursor:default}
+.perks{list-style:none;margin-top:26px}
+.perks li{display:flex;align-items:center;gap:10px;color:#bdbdbd;font-size:15px;margin-bottom:10px}
+.perks svg{flex:none}
+/* code panel */
+.panel{border:1px solid var(--line2);border-radius:24px;background:var(--card);padding:10px}
+.tabs{display:flex;gap:4px;padding:6px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{font:600 14px Inter,sans-serif;color:var(--mute);background:none;border:1px solid transparent;border-radius:999px;padding:9px 16px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{color:#fff;border-color:var(--line2);background:#111}
+.code{border:1px solid var(--line);border-radius:16px;background:#000;margin-top:6px}
+.code pre{font:13.5px/1.8 var(--mono);color:#8b8b8b;padding:20px 22px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;min-height:232px}
+.code pre b{color:#fff;font-weight:500}
+.code pre em{font-style:normal;color:#5c5c5c}
+.code .fld{font:inherit;color:#fff;background:#0d0d0d;border:1px solid var(--line2);border-radius:6px;padding:1px 6px;margin:0 1px}
+.code input.fld{width:250px;max-width:100%}
+.code select.fld{width:auto;cursor:pointer}
+.cbar{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:12px 14px 12px 18px}
+.cbar .copy{background:none;border:0;color:var(--mute);cursor:pointer;display:flex;align-items:center;gap:6px;font:13px Inter,sans-serif}
+.cbar .copy:hover{color:#fff}
+.cbar .note{color:var(--dim);font-size:12.5px;flex:1}
+.cbar .run{font:800 14px Inter,sans-serif;background:#fff;color:#000;border:0;border-radius:999px;padding:10px 20px;cursor:pointer}
+.out{border-top:1px solid var(--line);max-height:280px;overflow:auto;scrollbar-width:thin;scrollbar-color:#333 #000}
+.out pre{font:12.5px/1.6 var(--mono);color:#cfcfcf;padding:16px 22px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.out .lbl{font:500 11px var(--mono);letter-spacing:.12em;color:var(--dim);text-transform:uppercase;padding:14px 22px 0}
+/* quote */
+.quote{border:1px solid var(--line2);border-radius:24px;padding:34px;margin:72px 0 0;max-width:640px}
+.quote .q{width:44px;height:44px;border:1px solid var(--line2);border-radius:12px;display:grid;place-items:center;font:800 26px Inter;color:#fff;margin-bottom:22px}
+.quote p{font-size:24px;line-height:1.35;font-weight:600;letter-spacing:-.02em}
+.quote p span{color:var(--mute)}
+/* sections below */
+.below{max-width:760px;margin:0 auto;padding:24px 24px 60px}
+.below h2{font-size:26px;letter-spacing:-.03em;margin:56px 0 14px}
+.below p,.below li{color:#cfcfcf;margin-bottom:12px}
+.below a{color:#fff;text-underline-offset:3px}
+.below code{font:13px var(--mono);background:#111;border:1px solid var(--line2);border-radius:6px;padding:1px 6px}
+.below pre{font:13px/1.6 var(--mono);background:#050505;border:1px solid var(--line2);border-radius:14px;padding:16px 18px;color:#e8e8e8;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 16px}
+.below pre code{background:none;border:0;padding:0}
+.keybox{border:1px solid var(--line2);border-radius:var(--r);padding:22px}
+.keybox input{width:100%;font:13px var(--mono);margin:12px 0}
+.keybox .btns{display:flex;flex-wrap:wrap;gap:10px}
+.keybox .abtn{font-size:15px;padding:12px 20px}
+.keybox .msg{color:var(--mute);font-size:14px;margin:12px 0 0}
 .keybox .msg:empty{display:none}
 .price{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 16px}
-.price div{flex:1 1 180px;border:1px solid var(--line2);border-radius:10px;padding:14px}
-.price b{display:block;font-size:22px;color:#fff}
+.price div{flex:1 1 200px;border:1px solid var(--line2);border-radius:16px;padding:18px}
+.price b{display:block;font-size:28px;letter-spacing:-.03em;color:#fff}
 .price span{color:var(--mute);font-size:14px}
 table.t{width:100%;border-collapse:collapse;margin:0 0 16px;font-size:14px}
-table.t td{border-top:1px solid var(--line2);padding:8px 6px;color:#cfcfcf;vertical-align:top}
-table.t td:first-child{font-family:var(--mono);color:#fff;white-space:nowrap}
+table.t td{border-top:1px solid var(--line2);padding:10px 6px;color:#cfcfcf;vertical-align:top}
+table.t td:first-child{font-family:var(--mono);color:#fff;white-space:nowrap;width:90px}
+@media (max-width:900px){.hero2{grid-template-columns:1fr;gap:40px}.apiwrap{padding-top:40px}.outline{-webkit-text-stroke-width:2px}.quote p{font-size:20px}}
 </style>
-</head>
-<body>
+</head><body>
 <header class="top">
   <a class="logo" href="/"><i></i>UNREEL</a>
-  <nav><a href="/guides/">Guides</a><a href="/faq.html">FAQ</a><a href="/">Open the tool</a></nav>
+  <nav><a href="/guides/">Guides</a><a href="/faq.html">FAQ</a><a href="#key">Get your free API key</a></nav>
 </header>
-<main class="article">
-<div class="kicker">Developers · AI agents</div>
-<h1>Video link in. <span class="outline" data-text="Transcript">Transcript</span> out.</h1>
-<p class="lede">One call turns any YouTube, TikTok, Instagram, X or Facebook video into a timestamped transcript your code or AI agent can read.</p>
+<div class="apiwrap">
+<section class="hero2">
+  <div>
+    <span class="badge"><i></i>Unreel API</span>
+    <h1>Any video, <span class="outline" data-text="readable">readable</span> by AI in one call.</h1>
+    <p class="lede">Paste a YouTube, TikTok, Instagram, X or Facebook link. Get back a clean, timestamped transcript your code or AI agent can use right away.</p>
+    <button class="abtn" id="heroKey">Get your free API key</button>
+    <ul class="perks">
+      <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="none" stroke="#8b8b8b" stroke-width="1.4"/><path d="M5.5 9.2l2.3 2.3 4.7-4.8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>30 free credits, no card needed</li>
+      <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="none" stroke="#8b8b8b" stroke-width="1.4"/><path d="M5.5 9.2l2.3 2.3 4.7-4.8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>YouTube, TikTok, Reels, X, Facebook and file links</li>
+      <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="none" stroke="#8b8b8b" stroke-width="1.4"/><path d="M5.5 9.2l2.3 2.3 4.7-4.8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Only pay when it works. Credits never expire</li>
+    </ul>
+  </div>
 
-<div class="keybox" id="keybox">
-  <b id="kbTitle">Get a key. 30 free credits.</b>
-  <input id="kbKey" placeholder="unr_… (paste your key, or get a new one)" autocomplete="off" spellcheck="false">
-  <button id="kbNew">Get a free key</button>
-  <button id="kbBuy" class="ghost">Buy 1,000 credits · $10</button>
-  <button id="kbBal" class="ghost">Check balance</button>
-  <p class="msg" id="kbMsg"></p>
+  <div class="panel">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-t="curl" aria-selected="true">cURL</button>
+      <button role="tab" data-t="js" aria-selected="false">JavaScript</button>
+      <button role="tab" data-t="py" aria-selected="false">Python</button>
+      <button role="tab" data-t="agent" aria-selected="false">AI agent</button>
+    </div>
+    <div class="code">
+      <pre id="code"></pre>
+      <div class="cbar">
+        <button class="copy" id="copy" aria-label="Copy code"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M11 3.5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span>Copy</span></button>
+        <span class="note" id="runNote">Runs with your key, or shows a sample.</span>
+        <button class="run" id="run">Run</button>
+      </div>
+      <div class="out hidden" id="out"><div class="lbl" id="outLbl">Response</div><pre id="outPre"></pre></div>
+    </div>
+  </div>
+</section>
+
+<div class="quote">
+  <div class="q">”</div>
+  <p>AI can’t watch videos. <span>With one API call, it can read every word, with the exact second it was said.</span></p>
+</div>
 </div>
 
-<h2>Try it</h2>
-<pre><code>curl "https://www.useunreel.com/api/v1/transcript?url=https://youtu.be/dQw4w9WgXcQ&amp;format=md" \
-  -H "Authorization: Bearer unr_YOUR_KEY"</code></pre>
-<p>Or from JavaScript:</p>
-<pre><code>const r = await fetch('https://www.useunreel.com/api/v1/transcript?url=' + encodeURIComponent(link), {
-  headers: { Authorization: 'Bearer ' + process.env.UNREEL_KEY },
-});
-const { segments, credits_left } = await r.json();   // segments: [{ start, end, text }]</code></pre>
+<main class="below">
+<h2 id="key">Your API key</h2>
+<div class="keybox">
+  <b>30 free credits on every new key.</b>
+  <input id="kbKey" placeholder="unr_… (paste your key, or get a new one)" autocomplete="off" spellcheck="false">
+  <div class="btns">
+    <button class="abtn" id="kbNew">Get a free key</button>
+    <button class="abtn ghost" id="kbBuy">Buy 1,000 credits · $10</button>
+    <button class="abtn ghost" id="kbBal">Check balance</button>
+  </div>
+  <p class="msg" id="kbMsg"></p>
+</div>
 
 <h2>Pricing</h2>
 <div class="price">
   <div><b>30 free</b><span>credits on every new key</span></div>
   <div><b>$10</b><span>1,000 credits. No subscription. They don’t expire.</span></div>
 </div>
-<p><b>1 credit = 1 minute of video</b>, at least 3 credits per video. You only pay when it works. A 10-minute YouTube video costs 10 credits (1 cent each).</p>
+<p><b>1 credit = 1 minute of video</b>, at least 3 credits per video. You only pay when it works. A 10-minute YouTube video costs 10 credits.</p>
 
 <h2>GET /api/v1/transcript</h2>
 <table class="t">
@@ -116,13 +188,12 @@ const { segments, credits_left } = await r.json();   // segments: [{ start, end,
 </table>
 <p>Every error is JSON: <code>{ "error": "…" }</code>. Failed calls are never charged.</p>
 
-<h2>For AI agents</h2>
-<p>Give your agent this line: <code>To read a video, GET https://www.useunreel.com/api/v1/transcript?url=&lt;link&gt;&amp;format=md with header Authorization: Bearer &lt;key&gt;.</code></p>
-<p>Need the screenshots too? Use the <a href="/">free tool</a>: it makes them on your own device.</p>
+<h2>Need the screenshots too?</h2>
+<p>Use the <a href="/">free tool</a>. It makes them on your own device, so your video never gets uploaded.</p>
 
-<p style="color:var(--mute);font-size:14px;margin-top:28px">Keys are shown once. We only store a scrambled version, so keep yours safe. Lost it? Make a new one. Questions: <a href="mailto:hello.unreel@gmail.com">hello.unreel@gmail.com</a>. By using the API you agree to the <a href="/terms.html">Terms</a>: only transcribe videos you’re allowed to.</p>
+<p style="color:var(--mute);font-size:14px;margin-top:36px">Keys are shown once. We only store a scrambled version, so keep yours safe. Lost it? Make a new one. Questions: <a href="mailto:hello.unreel@gmail.com">hello.unreel@gmail.com</a>. By using the API you agree to the <a href="/terms.html">Terms</a>: only transcribe videos you’re allowed to.</p>
 </main>
 <footer>UNREEL · video in, folder out · <a href="/guides/">Guides</a> · <a href="/about.html">About</a> · <a href="/faq.html">FAQ</a> · <a href="/api">API</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></footer>
-<script src="/api-page.js?v=20261210"></script>
+<script src="/api-page.js?v=20261210b"></script>
 </body>
 </html>
