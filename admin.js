@@ -273,7 +273,7 @@ function render(j) {
 
   const lede = $('#lede'); lede.replaceChildren();
   const b = v => el('b', '', fmt(v));
-  lede.append(RANGE_LABEL[RANGE][0].toUpperCase() + RANGE_LABEL[RANGE].slice(1) + ': ', b(t.visitors), ' visitors from ', b(t.countries), ' countries, Unreel ran ', b(t.started), ' times and ', b(t.downloads), ' folders were downloaded', t.visitors ? ' (' + pct(t.downloads, t.visitors) + ' of visitors).' : '.');
+  lede.append(RANGE_LABEL[RANGE][0].toUpperCase() + RANGE_LABEL[RANGE].slice(1) + ': ', b(t.visitors), t.visitors === 1 ? ' visitor from ' : ' visitors from ', b(t.countries), t.countries === 1 ? ' country, Unreel ran ' : ' countries, Unreel ran ', b(t.started), t.started === 1 ? ' time and ' : ' times and ', b(t.downloads), t.downloads === 1 ? ' folder was downloaded' : ' folders were downloaded', t.visitors ? ' (' + pct(t.downloads, t.visitors) + ' of visitors).' : '.');
 
   tiles('tiles', [
     { label: 'Visitors', value: fmt(t.visitors), sub: delta(t.visitors, P('visitors')) },
