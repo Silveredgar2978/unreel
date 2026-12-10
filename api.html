@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/api.css?v=3">
 <meta name="google-adsense-account" content="ca-pub-1134238138616567">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1134238138616567" crossorigin="anonymous"></script>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
@@ -26,165 +26,29 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://www.useunreel.com/og-v2.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "AboutPage", "name": "About Unreel", "url": "https://www.useunreel.com/api"}</script>
-<style>
-.apiwrap{max-width:1180px;margin:0 auto;padding:64px 24px 40px}
-.hero2{display:grid;grid-template-columns:1fr 1.05fr;gap:56px;align-items:start}
-.badge{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:999px;padding:6px 12px 6px 8px;font-size:13px;color:#cfcfcf}
-.badge i{width:14px;height:14px;border:2.5px solid #fff;border-radius:50%;position:relative}
-.badge i::after{content:"";position:absolute;inset:2.5px;background:#fff;border-radius:50%}
-.hero2 h1{font-weight:800;font-size:clamp(40px,5.4vw,64px);line-height:1.02;letter-spacing:-.045em;margin:22px 0 20px}
-.outline{position:relative;display:inline-block;white-space:nowrap;letter-spacing:-.025em;color:#fff;-webkit-text-stroke:3px #fff}
-.outline::after{content:attr(data-text);position:absolute;left:0;top:0;color:#000;-webkit-text-stroke:0}
-.hero2 .lede{color:var(--mute);font-size:18px;line-height:1.6;max-width:520px;margin-bottom:28px}
-.abtn{display:inline-block;font:800 16px Inter,sans-serif;background:#fff;color:#000;border:0;border-radius:999px;padding:16px 26px;cursor:pointer;text-decoration:none}
-.abtn.ghost{background:none;color:#fff;border:1px solid var(--line2)}
-.abtn:disabled{opacity:.5;cursor:default}
-.perks{list-style:none;margin-top:26px}
-.perks li{display:flex;align-items:center;gap:10px;color:#bdbdbd;font-size:15px;margin-bottom:10px}
-.perks svg{flex:none}
-/* code panel */
-.panel{border:1px solid var(--line2);border-radius:24px;background:var(--card);padding:10px}
-.tabs{display:flex;gap:4px;padding:6px;overflow-x:auto;scrollbar-width:none}
-.tabs::-webkit-scrollbar{display:none}
-.tabs button{font:600 14px Inter,sans-serif;color:var(--mute);background:none;border:1px solid transparent;border-radius:999px;padding:9px 16px;cursor:pointer;white-space:nowrap}
-.tabs button[aria-selected=true]{color:#fff;border-color:var(--line2);background:#111}
-.code{border:1px solid var(--line);border-radius:16px;background:#000;margin-top:6px}
-.code pre{font:13.5px/1.8 var(--mono);color:#8b8b8b;padding:20px 22px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;min-height:232px}
-.code pre b{color:#fff;font-weight:500}
-.code pre em{font-style:normal;color:#5c5c5c}
-.code .fld{font:inherit;color:#fff;background:#0d0d0d;border:1px solid var(--line2);border-radius:6px;padding:1px 6px;margin:0 1px}
-.code input.fld{width:250px;max-width:100%}
-.code select.fld{width:auto;cursor:pointer}
-.cbar{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:12px 14px 12px 18px}
-.cbar .copy{background:none;border:0;color:var(--mute);cursor:pointer;display:flex;align-items:center;gap:6px;font:13px Inter,sans-serif}
-.cbar .copy:hover{color:#fff}
-.cbar .note{color:var(--dim);font-size:12.5px;flex:1}
-.cbar .run{font:800 14px Inter,sans-serif;background:#fff;color:#000;border:0;border-radius:999px;padding:10px 20px;cursor:pointer}
-.out{border-top:1px solid var(--line);max-height:280px;overflow:auto;scrollbar-width:thin;scrollbar-color:#333 #000}
-.out pre{font:12.5px/1.6 var(--mono);color:#cfcfcf;padding:16px 22px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
-.out .lbl{font:500 11px var(--mono);letter-spacing:.12em;color:var(--dim);text-transform:uppercase;padding:14px 22px 0}
-/* quote */
-.quote{border:1px solid var(--line2);border-radius:24px;padding:34px;margin:72px 0 0;max-width:640px}
-.quote .q{width:44px;height:44px;border:1px solid var(--line2);border-radius:12px;display:grid;place-items:center;font:800 26px Inter;color:#fff;margin-bottom:22px}
-.quote p{font-size:24px;line-height:1.35;font-weight:600;letter-spacing:-.02em}
-.quote p span{color:var(--mute)}
-/* sections below */
-.below{max-width:760px;margin:0 auto;padding:24px 24px 60px}
-.below h2{font-size:26px;letter-spacing:-.03em;margin:56px 0 14px}
-.below p,.below li{color:#cfcfcf;margin-bottom:12px}
-.below a{color:#fff;text-underline-offset:3px}
-.below code{font:13px var(--mono);background:#111;border:1px solid var(--line2);border-radius:6px;padding:1px 6px}
-.below pre{font:13px/1.6 var(--mono);background:#050505;border:1px solid var(--line2);border-radius:14px;padding:16px 18px;color:#e8e8e8;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 16px}
-.below pre code{background:none;border:0;padding:0}
-.keybox{border:1px solid var(--line2);border-radius:var(--r);padding:22px}
-.keybox input{width:100%;font:13px var(--mono);margin:12px 0}
-.keybox .btns{display:flex;flex-wrap:wrap;gap:10px}
-.keybox .abtn{font-size:15px;padding:12px 20px}
-.keybox .msg{color:var(--mute);font-size:14px;margin:12px 0 0}
-.keybox .msg:empty{display:none}
-.price{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 16px}
-.price div{flex:1 1 200px;border:1px solid var(--line2);border-radius:16px;padding:18px}
-.price b{display:block;font-size:28px;letter-spacing:-.03em;color:#fff}
-.price span{color:var(--mute);font-size:14px}
-table.t{width:100%;border-collapse:collapse;margin:0 0 16px;font-size:14px}
-table.t td{border-top:1px solid var(--line2);padding:10px 6px;color:#cfcfcf;vertical-align:top}
-table.t td:first-child{font-family:var(--mono);color:#fff;white-space:nowrap;width:90px}
-@media (max-width:900px){.hero2{grid-template-columns:1fr;gap:40px}.apiwrap{padding-top:40px}.outline{-webkit-text-stroke-width:2px}.quote p{font-size:20px}}
-
-body{overflow-x:hidden}
-.top .pill{color:#fff;border:1px solid var(--line2);border-radius:999px;padding:9px 16px;font-weight:600}
-.top .pill:hover{border-color:#fff}
-.hero2 .lede{margin-bottom:28px}
-.cbar .lang{width:auto;flex:none;border:0;border-radius:0;font:600 14px Inter,sans-serif;color:#fff;background:none;border:0;cursor:pointer;padding:4px 2px}
-.cbar .lang option{background:#000}
-.note2{color:var(--dim);font-size:12.5px;flex:1}
-.hquote{border:1px solid var(--line2);border-radius:24px;padding:28px;margin-top:40px;max-width:560px}
-.hquote .q{width:40px;height:40px;border:1px solid var(--line2);border-radius:10px;display:grid;place-items:center;font:800 24px Inter;color:#fff;margin-bottom:18px}
-.hquote p{font-size:21px;line-height:1.38;font-weight:600;letter-spacing:-.02em}
-.hquote p span{color:var(--mute)}
-.hquote small{display:flex;align-items:center;gap:8px;margin-top:16px;color:var(--mute);font-size:13px}
-/* sections */
-.sec{max-width:1180px;margin:0 auto;padding:96px 24px 0}
-.sec.c{text-align:center}
-.sec h2{font-weight:800;font-size:clamp(30px,4vw,46px);line-height:1.05;letter-spacing:-.04em;margin-bottom:14px}
-.sec .sub{color:var(--mute);font-size:17px;max-width:620px;margin:0 auto 40px}
-.sec:not(.c) .sub{margin-left:0}
-.strip{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 44px;margin-top:28px}
-.strip span{font:800 22px Inter,sans-serif;letter-spacing:-.03em;color:#5e5e5e}
-.strip span:hover{color:#fff}
-.kick{font:500 11px var(--mono);color:var(--mute);letter-spacing:.14em;text-transform:uppercase;margin-bottom:16px}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;text-align:left}
-.card{border:1px solid var(--line2);border-radius:20px;background:var(--card);padding:26px}
-.card .n{font:500 12px var(--mono);color:var(--mute);margin-bottom:34px}
-.card h3{font-size:19px;letter-spacing:-.02em;margin-bottom:6px}
-.card p{color:var(--mute);font-size:15px}
-.grid9{text-align:left;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.grid9 .card{min-height:200px;display:flex;flex-direction:column;justify-content:flex-end;position:relative;overflow:hidden;transition:border-color .2s}
-.grid9 .card:hover{border-color:#fff}
-.grid9 .ic{position:absolute;top:24px;left:26px;font:800 40px Inter;letter-spacing:-.05em;color:#fff;-webkit-text-stroke:1.5px #fff}
-.grid9 .ic.o{color:#000}
-.rows{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;text-align:left}
-.vis{border:1px solid var(--line2);border-radius:24px;aspect-ratio:1/1;max-height:460px;display:grid;place-items:center;background:radial-gradient(circle at 50% 50%,#151515,#000 70%);position:relative;overflow:hidden}
-.vis .ring{width:46%;aspect-ratio:1;border:14px solid #fff;border-radius:50%;display:grid;place-items:center}
-.vis .ring i{width:30%;aspect-ratio:1;background:#fff;border-radius:50%}
-.vis .lines{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 22px,#111 22px 23px)}
-.feat{border-top:1px solid var(--line2);padding:18px 0}
-.feat b{display:block;font-size:17px;margin-bottom:4px}
-.feat span{color:var(--mute);font-size:15px}
-.ptable{width:100%;border-collapse:collapse;text-align:left;margin-bottom:28px;font-size:16px}
-.ptable th{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);padding:0 0 12px;border-bottom:1px solid var(--line2)}
-.ptable td{padding:18px 0;border-bottom:1px solid var(--line2);color:#e6e6e6}
-.ptable td:last-child,.ptable th:last-child{text-align:right}
-.ptable td small{display:block;color:var(--mute);font-size:13px}
-.g4{display:grid;grid-template-columns:1fr 1fr;gap:16px;text-align:left;margin-bottom:32px}
-.g4 .card{min-height:170px}
-.g4 code{font:12.5px var(--mono);color:#fff;background:#111;border:1px solid var(--line2);border-radius:6px;padding:1px 6px}
-.btnrow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.sec:not(.c) .btnrow{justify-content:flex-start}
-.big{font-size:clamp(26px,3.4vw,38px);font-weight:700;letter-spacing:-.03em;line-height:1.2;max-width:900px;margin:0 auto}
-.big span{color:var(--mute)}
-.marq{overflow:hidden;margin-top:36px;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
-.marq .track{display:flex;gap:16px;width:max-content;animation:mq 48s linear infinite}
-.marq:hover .track{animation-play-state:paused}
-.marq .card{width:320px;text-align:left;flex:none}
-.marq .card b{display:block;font-size:17px;margin-bottom:6px}
-.marq .card span{color:var(--mute);font-size:14.5px}
-.marq .card em{display:block;font:500 11px var(--mono);font-style:normal;letter-spacing:.1em;color:var(--dim);text-transform:uppercase;margin-top:18px}
-@keyframes mq{to{transform:translateX(-50%)}}
-.faq{max-width:820px;margin:0 auto;text-align:left}
-.faq details{border-bottom:1px solid var(--line2);margin:0;color:#cfcfcf;font-size:16px}
-.faq summary{width:auto;list-style:none;display:flex;justify-content:space-between;gap:20px;padding:22px 0;font-size:18px;font-weight:600;color:#fff;cursor:pointer}
-.faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:'+';font:400 24px/1 Inter;transition:transform .2s;color:var(--mute)}
-.faq details[open] summary::after{transform:rotate(45deg)}
-.faq details p{padding:0 40px 22px 0;color:var(--mute)}
-.final{border:1px solid var(--line2);border-radius:28px;padding:72px 24px;background:radial-gradient(ellipse at 50% 0%,#161616,#000 70%)}
-.below{padding-top:0}
-@media (max-width:900px){.steps,.grid9,.rows,.g4{grid-template-columns:1fr}.sec{padding-top:72px}.vis{max-height:300px}.marq .card{width:260px}}
-@media (prefers-reduced-motion:reduce){.marq .track{animation:none}}
-</style>
 </head>
 <body>
-<header class="top">
+<header class="hd"><div class="hin">
   <a class="logo" href="/"><i></i>UNREEL</a>
-  <nav><a href="/">Open the tool</a><a class="pill" href="#key">Get your free API key</a></nav>
-</header>
-<div class="apiwrap">
-<section class="hero2">
+  <a class="pill" href="/signin?next=keys" data-cta>Get your free API key</a>
+</div></header>
+
+<div class="frame">
+<section class="hero">
   <div>
     <span class="badge"><i></i>Unreel API</span>
-    <h1>Any video, <span class="outline" data-text="readable">readable</span> by AI in one call.</h1>
-    <p class="lede">Get your free key, check the simple pricing, and make your first call in a minute. One key turns YouTube, TikTok, Instagram, X and Facebook videos into timestamped transcripts.</p>
-    <a class="abtn" href="#key">Get your free API key</a>
-    <ul class="perks">
-      <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="none" stroke="#8b8b8b" stroke-width="1.4"/><path d="M5.5 9.2l2.3 2.3 4.7-4.8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>30 free credits, no card needed</li>
-      <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="none" stroke="#8b8b8b" stroke-width="1.4"/><path d="M5.5 9.2l2.3 2.3 4.7-4.8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Every platform, one endpoint</li>
-      <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="none" stroke="#8b8b8b" stroke-width="1.4"/><path d="M5.5 9.2l2.3 2.3 4.7-4.8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Only pay when it works</li>
+    <h1>Any video, <span class="ol" data-text="readable">readable</span> by AI in one call</h1>
+    <p class="lede">Get your Unreel API key, check the simple pricing, and make your first call in a minute. One key turns YouTube, TikTok, Instagram, X and Facebook videos into timestamped transcripts.</p>
+    <a class="btn" href="/signin?next=keys" data-cta>Get your free API key</a>
+    <ul class="checks">
+      <li><svg width="15" height="15" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="none" stroke="#9a9a9a" stroke-width="1.4"/><path d="M5.5 9.2l2.3 2.3 4.7-4.8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>30 free credits when you sign up</li>
+      <li><svg width="15" height="15" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="none" stroke="#9a9a9a" stroke-width="1.4"/><path d="M5.5 9.2l2.3 2.3 4.7-4.8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Every platform, one endpoint</li>
+      <li><svg width="15" height="15" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="none" stroke="#9a9a9a" stroke-width="1.4"/><path d="M5.5 9.2l2.3 2.3 4.7-4.8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Only pay when it works</li>
     </ul>
-    <div class="hquote">
-      <div class="q">”</div>
+    <div class="quote">
+      <div class="qm">”</div>
       <p>AI can’t watch videos. <span>Now it can read every word, with the exact second it was said.</span></p>
-      <small>◉ The Unreel team</small>
+      <div class="by"><i></i>The Unreel team</div>
     </div>
   </div>
 
@@ -198,127 +62,176 @@ body{overflow-x:hidden}
     <div class="code">
       <pre id="code"></pre>
       <div class="cbar">
-        <button class="copy" id="copy" aria-label="Copy code"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M11 3.5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span>Copy</span></button>
-        <select class="lang" id="lang" aria-label="Code language"><option value="js">JavaScript</option><option value="py">Python</option><option value="curl">cURL</option><option value="agent">AI agent</option></select>
-        <span class="note2" id="runNote"></span>
-        <button class="run" id="run">Run</button>
+        <button class="ic" id="copy" aria-label="Copy code"><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M11 3.5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
+        <select id="lang" aria-label="Code language"><option value="js">JavaScript</option><option value="py">Python</option><option value="curl">cURL</option><option value="agent">AI agent</option></select>
+        <span class="sp"></span>
+        <button class="btn sm" id="run">Run</button>
       </div>
       <div class="out hidden" id="out"><div class="lbl" id="outLbl">Response</div><pre id="outPre"></pre></div>
     </div>
   </div>
 </section>
-</div>
 
-<section class="sec c">
-  <div class="kick">Works with the videos people actually watch</div>
-  <div class="strip"><span>YouTube</span><span>TikTok</span><span>Instagram</span><span>X</span><span>Facebook</span><span>.mp4</span><span>.mp3</span></div>
+<section class="strip">
+  <p class="k">Works with the videos people actually watch</p>
+  <div class="mq"><div class="tr"><span>YouTube</span><span>TikTok</span><span>Instagram</span><span>X</span><span>Facebook</span><span>YouTube Shorts</span><span>Reels</span><span>.mp4</span><span>.mp3</span><span>YouTube</span><span>TikTok</span><span>Instagram</span><span>X</span><span>Facebook</span><span>YouTube Shorts</span><span>Reels</span><span>.mp4</span><span>.mp3</span></div></div>
 </section>
 
-<section class="sec c" id="key">
-  <h2>Get 30 credits free</h2>
-  <p class="sub">Three steps. No card, no account, no waiting.</p>
-  <div class="steps">
-    <div class="card"><div class="n">01</div><h3>Get your key</h3><p>One click below. It comes with 30 free credits.</p></div>
-    <div class="card"><div class="n">02</div><h3>Paste a link</h3><p>Any YouTube, TikTok, Instagram, X or Facebook video.</p></div>
-    <div class="card"><div class="n">03</div><h3>Feed your AI</h3><p>Get Markdown with timestamps your agent can read right away.</p></div>
+<section class="sec c">
+  <h2>Get 30 credits <span class="ol" data-text="free">free</span></h2>
+  <p class="sub">Start reading videos with code today.</p>
+  <div class="g3">
+    <div class="card"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9 8 12 8zm0 0c2-4 6-4 6-1.5S15 8 12 8z"/></svg></div><h3>Get 30 free credits</h3><p>Sign up with your email. No credit card needed.</p></div>
+    <div class="card"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg></div><h3>Get your API key</h3><p>Make a key from your dashboard in one click.</p></div>
+    <div class="card"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 10l-2 2 2 2M14 10l2 2-2 2"/></svg></div><h3>Start building</h3><p>One request returns the whole transcript. Plug it into your app or agent.</p></div>
   </div>
-  <div class="keybox" style="max-width:760px;margin:28px auto 0;text-align:left">
-    <b>Your API key</b>
-    <input id="kbKey" placeholder="unr_… (paste your key, or get a new one)" autocomplete="off" spellcheck="false">
-    <div class="btns">
-      <button class="abtn" id="kbNew">Get a free key</button>
-      <button class="abtn ghost" id="kbBuy">Buy 1,000 credits · $10</button>
-      <button class="abtn ghost" id="kbBal">Check balance</button>
+  <div class="row" style="margin-top:36px"><a class="btn" href="/signin?next=keys" data-cta>Get 30 free credits</a></div>
+</section>
+
+<section class="sec c">
+  <h2>Every video, behind <span class="ol" data-text="one">one</span> key</h2>
+  <p class="sub">Same call and same answer, whatever the link.</p>
+  <div class="stack">
+    <div class="card gwide"><div><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M9 6v12M15 12h5M15 16h5M15 8h5"/></svg></div><h3>Transcript API</h3><p>Every word of any video, with a timestamp on every line. Uses captions when they exist and writes them with AI when they don’t.</p></div><div class="mini">curl -G "https://www.useunreel.com/api/v1/transcript" \
+  --data-urlencode "url=https://youtu.be/…" \
+  -d "format=md" \
+  -H "Authorization: Bearer $UNREEL_KEY"
+
+<em># Lecture 4: Supply and demand</em>
+<em># [0:00] Okay everyone, let's get started</em>
+<em># [0:04] today we're looking at why prices…</em></div></div>
+    <div class="g2">
+      <div class="card"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/></svg></div><h3>TikTok and Reels</h3><p>Short links, full links, Reels and video posts. Perfect for studying what goes viral.</p><div class="mini"><b>const</b> r = <b>await</b> fetch(
+  "https://www.useunreel.com/api/v1/transcript" +
+  "?format=md&url=" + encodeURIComponent(
+    "https://www.tiktok.com/@user/video/73…"
+  ),
+  { headers: { Authorization: "Bearer " + KEY } }
+);
+<em>// [0:00] POV: you finally found the…</em>
+<em>// [0:03] and the best part is…</em></div></div>
+      <div class="card"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg></div><h3>YouTube</h3><p>Videos, Shorts and lives. Ask for a language with <b>lang</b>, or let it detect.</p><div class="mini"><b>import</b> requests
+
+r = requests.get(
+  "https://www.useunreel.com/api/v1/transcript",
+  params={"url": "https://youtu.be/…", "lang": "en"},
+  headers={"Authorization": f"Bearer {KEY}"},
+)
+<b>for</b> s <b>in</b> r.json()["segments"]:
+    print(s["start"], s["text"])</div></div>
     </div>
-    <p class="msg" id="kbMsg"></p>
-  </div>
-</section>
+    <div class="g3">
+      <div class="card"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></div><h3>X videos</h3><p>Any public video posted on X (Twitter).</p></div>
+      <div class="card"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div><h3>Facebook</h3><p>Public Facebook videos and fb.watch links.</p></div>
+      <div class="card"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></div><h3>File links</h3><p>Any public mp4, webm, mp3, wav or m4a link.</p></div>
+    </div>
+    <div class="card gwide"><div class="mini"><em># Your agent's instructions</em>
+When the user shares a video link:
+1. GET https://www.useunreel.com/api/v1/transcript
+   ?url=&lt;link&gt;&amp;format=md
+   Header: Authorization: Bearer &lt;key&gt;
+2. Read the transcript.
+3. Answer with timestamps like [2:14].</div><div><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l-4 4 4 4M17 7l4 4-4 4"/><path d="M3 11h18"/></svg></div><h3>For AI agents</h3><p>Give your agent one line of instructions and it can read any video you send it, then answer with timestamps.</p></div></div>
+    <div class="g2">
+      <div class="card"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 15V9l2.5 3L12 9v6M16 9v6M14 13l2 2 2-2"/></svg></div><h3>Markdown</h3><p>Add <b>format=md</b> and paste the answer straight into ChatGPT, Claude or Gemini.</p><div class="mini"># How to edit Reels fast
 
-<section class="sec c">
-  <h2>Every video, behind <span class="outline" data-text="one">one</span> key</h2>
-  <p class="sub">Same call, same answer shape, whatever the link.</p>
-  <div class="grid9">
-    <div class="card"><span class="ic">YT</span><h3>YouTube</h3><p>Videos, Shorts and lives. Uses captions when they exist.</p></div>
-    <div class="card"><span class="ic o">TT</span><h3>TikTok</h3><p>Full links or short vm.tiktok.com links.</p></div>
-    <div class="card"><span class="ic">IG</span><h3>Instagram Reels</h3><p>Reels and video posts from public accounts.</p></div>
-    <div class="card"><span class="ic o">X</span><h3>X</h3><p>Videos posted on X (Twitter).</p></div>
-    <div class="card"><span class="ic">FB</span><h3>Facebook</h3><p>Public Facebook videos and fb.watch links.</p></div>
-    <div class="card"><span class="ic o">.mp4</span><h3>Files</h3><p>Any public mp4, webm, mp3, wav or m4a link.</p></div>
-    <div class="card"><span class="ic">#</span><h3>Markdown</h3><p>One line per moment, made for ChatGPT, Claude and Gemini.</p></div>
-    <div class="card"><span class="ic o">{}</span><h3>JSON</h3><p>Start, end and text for every segment.</p></div>
-    <div class="card"><span class="ic">Aa</span><h3>Many languages</h3><p>Ask for one with <code>lang=es</code>, or let it detect.</p></div>
+Source: https://www.instagram.com/reel/…
+Language: en · Length: 0:42
+
+[0:00] Three edits that make any Reel
+[0:03] feel twice as fast. First one…</div></div>
+      <div class="card"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 2.5-2 3 1 .5 2 1.5 2 3v2c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1.5 1 2.5 2 3-1 .5-2 1.5-2 3v2c0 2-1 3-3 3"/></svg></div><h3>JSON</h3><p>Start, end and text for every segment, ready for your code.</p><div class="mini">{
+  "platform": "youtube",
+  "duration": 212.4,
+  "credits_used": 4,
+  "segments": [
+    { "start": 0.5, "end": 3.2,
+      "text": "Okay everyone…" },
+    …</div></div>
+    </div>
   </div>
 </section>
 
 <section class="sec">
-  <div class="rows">
-    <div class="vis"><div class="lines"></div><div class="ring"><i></i></div></div>
+  <div class="sec2">
+    <div class="badges">
+      <div><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#cfcfcf" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg>Keys stored<br>scrambled</div>
+      <div><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#cfcfcf" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>Zero transcript<br>retention</div>
+      <div><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#cfcfcf" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Pay only<br>on success</div>
+      <div><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#cfcfcf" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Fair rate<br>limits</div>
+    </div>
     <div>
-      <h2>Private by design</h2>
-      <p class="sub">Simple rules, so you can plug it into anything.</p>
-      <div class="feat"><b>Keys are scrambled</b><span>We store a one-way hash, never your actual key.</span></div>
-      <div class="feat"><b>No transcripts kept</b><span>We send it to you and forget it.</span></div>
-      <div class="feat"><b>Pay only on success</b><span>Failed calls cost nothing. Ever.</span></div>
-      <div class="feat"><b>Fair limits</b><span>30 calls a minute per key keeps it fast for everyone.</span></div>
-      <div class="btnrow" style="margin-top:24px"><a class="abtn ghost" href="mailto:hello.unreel@gmail.com">Talk to us</a></div>
+      <h2>Private by <span class="ol" data-text="design">design</span></h2>
+      <div class="feats">
+        <div class="feat"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg><div><b>Hashed API keys</b><span>We store a one-way hash, never your actual key.</span></div></div>
+        <div class="feat"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg><div><b>Nothing kept</b><span>We send the transcript to you and forget it.</span></div></div>
+        <div class="feat"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg><div><b>Secure payments</b><span>Card payments go through Stripe. We never see your card.</span></div></div>
+        <div class="feat"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><b>Clear limits</b><span>30 calls a minute per key keeps it fast for everyone.</span></div></div>
+      </div>
+      <a class="btn" href="mailto:hello.unreel@gmail.com">Talk to us</a>
     </div>
   </div>
 </section>
 
-<section class="sec c">
-  <h2>Pay-as-you-go pricing</h2>
-  <p class="sub">Buy credits once. Use them whenever. No subscription.</p>
-  <div style="max-width:820px;margin:0 auto">
-  <table class="ptable">
-    <tr><th>What</th><th>Price</th></tr>
-    <tr><td>Transcript, any platform<small>Captions or AI-written, same price</small></td><td>1 credit / minute</td></tr>
-    <tr><td>Short videos<small>Minimum per video</small></td><td>3 credits</td></tr>
-    <tr><td>Long video jobs<small>Checking with ?job=</small></td><td>Free</td></tr>
-    <tr><td>Credit pack<small>1,000 credits ≈ 16 hours of video</small></td><td>$10</td></tr>
-    <tr><td>New key<small>No card needed</small></td><td>30 credits free</td></tr>
-  </table>
-  <div class="btnrow"><a class="abtn" href="#key">Get your free API key</a></div>
+<section class="sec c price">
+  <h2>Pay-as-you-go <span class="ol" data-text="pricing">pricing</span></h2>
+  <p class="sub">The same price for every video. No subscription, no hidden fees.</p>
+  <div class="g3">
+    <div class="card"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M9 6v12M15 12h5M15 16h5M15 8h5"/></svg></div><div class="pr"><div><b>Transcript</b><small>Videos with captions</small></div><div class="r"><b>1 credit</b><small>per minute</small></div></div></div>
+    <div class="card"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div><div class="pr"><div><b>Transcript</b><small>No captions, AI-written</small></div><div class="r"><b>1 credit</b><small>per minute</small></div></div></div>
+    <div class="card"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/></svg></div><div class="pr"><div><b>Short videos</b><small>Minimum per video</small></div><div class="r"><b>3 credits</b><small>per video</small></div></div></div>
+    <div class="card"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></div><div class="pr"><div><b>Credit pack</b><small>1,000 credits ≈ 16 hours</small></div><div class="r"><b>$10</b><small>one time</small></div></div></div>
+    <div class="card"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="pr"><div><b>Long video jobs</b><small>Checking with ?job=</small></div><div class="r"><b>Free</b><small>always</small></div></div></div>
+    <div class="card"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9 8 12 8zm0 0c2-4 6-4 6-1.5S15 8 12 8z"/></svg></div><div class="pr"><div><b>New account</b><small>No card needed</small></div><div class="r"><b>30 credits</b><small>free</small></div></div></div>
+  </div>
+  <div class="row" style="margin-top:36px"><a class="btn" href="/signin?next=keys" data-cta>Create a free account</a></div>
+</section>
+
+<section class="sec">
+  <div class="sec2">
+    <div>
+      <h2>Built for agents, not just <span class="ol" data-text="people">people</span></h2>
+      <div class="feats">
+        <div class="feat"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 15V9l2.5 3L12 9v6M16 9v6M14 13l2 2 2-2"/></svg><div><b>Markdown out of the box</b><span>Add format=md and paste the answer into any chat.</span></div></div>
+        <div class="feat"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><b>A timestamp on every line</b><span>Your agent can point to the exact second.</span></div></div>
+        <div class="feat"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><div><b>Long videos just work</b><span>You get a job id and check back for free.</span></div></div>
+        <div class="feat"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 10l-2 2 2 2M14 10l2 2-2 2"/></svg><div><b>Errors that make sense</b><span>402 means top up, 429 means slow down.</span></div></div>
+      </div>
+      <a class="btn" href="/signin?next=keys" data-cta>Get your free API key</a>
+    </div>
+    <div class="quote">
+      <div class="qm">”</div>
+      <p>Your agent can’t press play. <span>Give it the transcript and it understands the video like it watched it.</span></p>
+      <div class="by"><i></i>The Unreel team</div>
+    </div>
   </div>
 </section>
 
-<section class="sec c">
-  <h2>Built for agents, not just people</h2>
-  <p class="sub">Everything an AI needs to actually use a video.</p>
-  <div class="g4">
-    <div class="card"><h3>Markdown out of the box</h3><p>Add <code>format=md</code> and paste the answer straight into any chat.</p></div>
-    <div class="card"><h3>A timestamp on every line</h3><p>Your agent can point to the exact second, not “somewhere in the middle”.</p></div>
-    <div class="card"><h3>Long videos just work</h3><p>Over a minute of waiting? You get a job id and check back for free.</p></div>
-    <div class="card"><h3>Errors that make sense</h3><p>Plain JSON with a clear message. 402 means top up, 429 means slow down.</p></div>
+<section class="sec c" style="padding-left:0;padding-right:0">
+  <div style="padding:0 20px">
+    <h2>Made by builders, for builders</h2>
+    <div class="row" style="margin-top:22px"><a class="btn" href="/signin?next=keys" data-cta>Start free</a></div>
   </div>
-  <div class="btnrow"><a class="abtn" href="#key">Get your free API key</a><a class="abtn ghost" href="#docs">Read the docs</a></div>
+  <div class="mq2"><div class="tr"><div class="uc"><div class="qm">”</div><p>Turn a 2-hour lecture into notes <span>with the exact minute each idea came up.</span></p><small>Idea for Students</small></div><div class="uc"><div class="qm">”</div><p>Pull the hooks from 50 TikToks <span>and see which first lines keep people watching.</span></p><small>Idea for Creators</small></div><div class="uc"><div class="qm">”</div><p>Find the best 30 seconds <span>in a long podcast episode, in one call.</span></p><small>Idea for Editors</small></div><div class="uc"><div class="qm">”</div><p>Let your agent cite videos <span>with timestamps instead of guessing.</span></p><small>Idea for AI builders</small></div><div class="uc"><div class="qm">”</div><p>Turn a 2-hour lecture into notes <span>with the exact minute each idea came up.</span></p><small>Idea for Students</small></div><div class="uc"><div class="qm">”</div><p>Pull the hooks from 50 TikToks <span>and see which first lines keep people watching.</span></p><small>Idea for Creators</small></div><div class="uc"><div class="qm">”</div><p>Find the best 30 seconds <span>in a long podcast episode, in one call.</span></p><small>Idea for Editors</small></div><div class="uc"><div class="qm">”</div><p>Let your agent cite videos <span>with timestamps instead of guessing.</span></p><small>Idea for AI builders</small></div></div><div class="tr rev"><div class="uc"><div class="qm">”</div><p>Read every new video from a channel <span>the day it drops.</span></p><small>Idea for Marketers</small></div><div class="uc"><div class="qm">”</div><p>Turn a YouTube course <span>into a doc your team can search.</span></p><small>Idea for Teams</small></div><div class="uc"><div class="qm">”</div><p>Get the script of any Reel <span>then write your own version of it.</span></p><small>Idea for Creators</small></div><div class="uc"><div class="qm">”</div><p>Start subtitles from timestamped lines <span>instead of a blank file.</span></p><small>Idea for Video makers</small></div><div class="uc"><div class="qm">”</div><p>Read every new video from a channel <span>the day it drops.</span></p><small>Idea for Marketers</small></div><div class="uc"><div class="qm">”</div><p>Turn a YouTube course <span>into a doc your team can search.</span></p><small>Idea for Teams</small></div><div class="uc"><div class="qm">”</div><p>Get the script of any Reel <span>then write your own version of it.</span></p><small>Idea for Creators</small></div><div class="uc"><div class="qm">”</div><p>Start subtitles from timestamped lines <span>instead of a blank file.</span></p><small>Idea for Video makers</small></div></div></div>
 </section>
 
-<section class="sec c">
-  <p class="big">One link in. <span>Every word out, with the second it was said.</span></p>
-</section>
-
-<section class="sec c">
-  <h2>What people build with it</h2>
-  <p class="sub">A few ideas to steal.</p>
-  <div class="btnrow"><a class="abtn" href="#key">Start free</a></div>
-  <div class="marq"><div class="track"><div class="card"><b>Lecture notes</b><span>Drop a lecture link, get notes with the exact second each idea came up.</span><em>Students</em></div><div class="card"><b>Viral hook finder</b><span>Pull the first 3 seconds of 50 TikToks and compare the hooks.</span><em>Creators</em></div><div class="card"><b>Podcast clipper</b><span>Find the best 30-second moments in a 2-hour episode.</span><em>Editors</em></div><div class="card"><b>Research agent</b><span>Let your agent cite videos with timestamps, not guesses.</span><em>AI builders</em></div><div class="card"><b>Competitor tracker</b><span>Read every new video from a channel the day it drops.</span><em>Marketers</em></div><div class="card"><b>Course to docs</b><span>Turn a YouTube course into a searchable doc.</span><em>Teams</em></div><div class="card"><b>Subtitle helper</b><span>Start from timestamped lines instead of a blank file.</span><em>Video makers</em></div><div class="card"><b>Reel remix</b><span>Get the script of a Reel, then write your own version.</span><em>Creators</em></div><div class="card"><b>Lecture notes</b><span>Drop a lecture link, get notes with the exact second each idea came up.</span><em>Students</em></div><div class="card"><b>Viral hook finder</b><span>Pull the first 3 seconds of 50 TikToks and compare the hooks.</span><em>Creators</em></div><div class="card"><b>Podcast clipper</b><span>Find the best 30-second moments in a 2-hour episode.</span><em>Editors</em></div><div class="card"><b>Research agent</b><span>Let your agent cite videos with timestamps, not guesses.</span><em>AI builders</em></div><div class="card"><b>Competitor tracker</b><span>Read every new video from a channel the day it drops.</span><em>Marketers</em></div><div class="card"><b>Course to docs</b><span>Turn a YouTube course into a searchable doc.</span><em>Teams</em></div><div class="card"><b>Subtitle helper</b><span>Start from timestamped lines instead of a blank file.</span><em>Video makers</em></div><div class="card"><b>Reel remix</b><span>Get the script of a Reel, then write your own version.</span><em>Creators</em></div></div></div>
-</section>
-
-<section class="sec c">
+<section class="sec faq">
   <h2>Questions, answered</h2>
-  <div class="faq"><details><summary>What does the Unreel API do?</summary><p>You send a video link. You get back every word that was said, with timestamps, as JSON, Markdown or plain text.</p></details><details><summary>Which links work?</summary><p>YouTube, TikTok, Instagram (Reels and posts), X, Facebook, and public file links like .mp4 or .mp3.</p></details><details><summary>How much does it cost?</summary><p>1 credit per minute of video, at least 3 credits per video. 1,000 credits cost $10. Every new key gets 30 free credits.</p></details><details><summary>Do credits expire?</summary><p>No. Buy once, use them whenever. No subscription.</p></details><details><summary>What if a video has no captions?</summary><p>We write the transcript with AI. Long videos may answer with a job id: call again with ?job= in about 10 seconds.</p></details><details><summary>Do I pay when something fails?</summary><p>No. You’re only charged when you get a transcript back.</p></details><details><summary>Can it give me screenshots too?</summary><p>Not the API. The free tool on useunreel.com makes screenshots on your own device, so your video never leaves it.</p></details><details><summary>Is my data stored?</summary><p>We don’t keep the transcripts. We only store a scrambled version of your key and your credit balance.</p></details></div>
+  <details open><summary>How long does it take to set up?</summary><p>About a minute. Sign up, make a key in your dashboard, and paste one of the examples above. There’s nothing to install.</p></details><details><summary>Which links work?</summary><p>YouTube (videos, Shorts, lives), TikTok, Instagram Reels and video posts, X, Facebook, and public file links like .mp4 or .mp3.</p></details><details><summary>How much does it cost?</summary><p>1 credit per minute of video, at least 3 credits per video. 1,000 credits cost $10. Every new account gets 30 free credits.</p></details><details><summary>Do credits expire?</summary><p>No. Buy once and use them whenever. There’s no subscription.</p></details><details><summary>What if a video has no captions?</summary><p>We write the transcript with AI, same price. Long videos may answer with a job id: call again with ?job= in about 10 seconds. Checking is free.</p></details><details><summary>Do I pay when something fails?</summary><p>No. You’re only charged when you get a transcript back.</p></details><details><summary>Is there a free Unreel API?</summary><p>Yes. Every account starts with 30 free credits, no card needed. That’s about 30 minutes of video.</p></details><details><summary>Does the API give screenshots too?</summary><p>Not yet. The free tool on useunreel.com makes screenshots on your own device, so your video never gets uploaded.</p></details>
 </section>
 
 <section class="sec c">
-  <div class="final">
-    <h2>Make your AI <span class="outline" data-text="watch">watch</span> videos</h2>
-    <p class="sub">30 free credits. Your first call takes a minute.</p>
-    <div class="btnrow"><a class="abtn" href="#key">Get your free API key</a><a class="abtn ghost" href="mailto:hello.unreel@gmail.com">Talk to us</a></div>
-  </div>
+  <h2>Make your AI <span class="ol" data-text="watch">watch</span> videos</h2>
+  <p class="sub" style="margin-bottom:24px">Get 30 free credits and make your first call now.</p>
+  <div class="row"><a class="btn" href="/signin?next=keys" data-cta>Get your free API key</a><a class="btn ghost" href="mailto:hello.unreel@gmail.com">Talk to us</a></div>
 </section>
 
-<main class="below" id="docs">
-<h2>Docs · GET /api/v1/transcript</h2>
+<section class="sec" id="docs">
+<div class="docs">
+<h2 style="margin-top:0">Docs</h2>
+<p>Send your key as <code>Authorization: Bearer unr_…</code> or <code>x-api-key: unr_…</code>. Make keys in your <a href="/dashboard">dashboard</a>.</p>
+<h2>GET /api/v1/transcript</h2>
+
 
 <table class="t">
   <tr><td>url</td><td>The video link. YouTube, TikTok, Instagram, X, Facebook, or a public file link (mp4, mp3, wav…).</td></tr>
@@ -326,7 +239,7 @@ body{overflow-x:hidden}
   <tr><td>format</td><td><code>json</code> (default), <code>md</code> (best for AI) or <code>text</code>.</td></tr>
   <tr><td>job</td><td>Only for long videos that answered <code>202</code>. Call again with <code>?job=</code> in ~10 seconds. Free.</td></tr>
 </table>
-<p>Send your key as <code>Authorization: Bearer unr_…</code> or <code>x-api-key: unr_…</code>.</p>
+
 <pre><code>{
   "url": "https://www.youtube.com/watch?v=…",
   "platform": "youtube",
@@ -345,7 +258,7 @@ body{overflow-x:hidden}
 <h2>Errors</h2>
 <table class="t">
   <tr><td>401</td><td>Missing or wrong key.</td></tr>
-  <tr><td>402</td><td>Out of credits. Top up above.</td></tr>
+  <tr><td>402</td><td>Out of credits. Top up in your dashboard.</td></tr>
   <tr><td>404</td><td>No speech or no transcript for that video.</td></tr>
   <tr><td>429</td><td>Over 30 calls a minute. Slow down.</td></tr>
   <tr><td>202</td><td>Still working on a long video. Poll with <code>?job=</code>.</td></tr>
@@ -356,8 +269,15 @@ body{overflow-x:hidden}
 <p>Use the <a href="/">free tool</a>. It makes them on your own device, so your video never gets uploaded.</p>
 
 <p style="color:var(--mute);font-size:14px;margin-top:36px">Keys are shown once. We only store a scrambled version, so keep yours safe. Lost it? Make a new one. Questions: <a href="mailto:hello.unreel@gmail.com">hello.unreel@gmail.com</a>. By using the API you agree to the <a href="/terms.html">Terms</a>: only transcribe videos you’re allowed to.</p>
-</main>
-<footer>UNREEL · video in, folder out · <a href="/guides/">Guides</a> · <a href="/about.html">About</a> · <a href="/faq.html">FAQ</a> · <a href="/api">API</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></footer>
-<script src="/api-page.js?v=20261210b"></script>
+
+</div>
+</section>
+</div>
+
+<footer class="ft">
+  <a class="logo" href="/"><i></i>UNREEL</a>
+  <nav><a href="/">Tool</a><a href="/guides/">Guides</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></nav>
+</footer>
+<script src="/api-page.js?v=3"></script>
 </body>
 </html>
