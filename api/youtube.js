@@ -7,7 +7,7 @@ import { fromSite, rateOk, baseHeaders, LANG } from './_guard.js';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36';
 
 const ID = /^[\w-]{11}$/;
-function videoId(u) {
+export function videoId(u) {
   const id = rawId(u);
   return id && ID.test(id) ? id : null;               // only real 11-character YouTube ids get through
 }
@@ -51,7 +51,7 @@ function pickTrack(tracks, lang) {
   return (lang && (manual.find(byLang(lang)) || auto.find(byLang(lang)))) || manual[0] || auto[0];
 }
 
-async function fromYouTube(id, lang) {
+export async function fromYouTube(id, lang) {
   const p = await playerData(id);
   const title = p?.videoDetails?.title || '';
   const tracks = p?.captions?.playerCaptionsTracklistRenderer?.captionTracks || [];

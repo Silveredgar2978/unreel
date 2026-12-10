@@ -11,12 +11,25 @@
     },
     "api/link.js": {
       "maxDuration": 10
+    },
+    "api/v1/transcript.js": {
+      "maxDuration": 60
+    },
+    "api/v1/account.js": {
+      "maxDuration": 15
+    },
+    "api/stripe.js": {
+      "maxDuration": 15
     }
   },
   "rewrites": [
     {
       "source": "/admin",
       "destination": "/admin.html"
+    },
+    {
+      "source": "/api",
+      "destination": "/api.html"
     }
   ],
   "headers": [
