@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<meta name="google-adsense-account" content="ca-pub-1134238138616567">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1134238138616567" crossorigin="anonymous"></script>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script src="/stats.js?v=20261208"></script>
+<title>Unreel API · video link → transcript</title>
+<meta name="description" content="Turn any YouTube, TikTok, Instagram or X video into a timestamped transcript with one API call. Built for scripts and AI agents.">
+<link rel="canonical" href="https://www.useunreel.com/api">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Unreel">
+<meta property="og:title" content="Unreel API · video link → transcript">
+<meta property="og:description" content="Turn any YouTube, TikTok, Instagram or X video into a timestamped transcript with one API call. Built for scripts and AI agents.">
+<meta property="og:url" content="https://www.useunreel.com/api">
+<meta property="og:image" content="https://www.useunreel.com/og-v2.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://www.useunreel.com/og-v2.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "AboutPage", "name": "About Unreel", "url": "https://www.useunreel.com/api"}</script>
+<style>
+.article pre{font:13px/1.55 var(--mono);background:#0a0a0a;border:1px solid var(--line2);border-radius:10px;padding:14px 16px;overflow-x:auto;color:#e8e8e8;margin:0 0 16px}
+.article pre code{background:none;border:0;padding:0}
+.outline{color:transparent;-webkit-text-stroke:1.5px #fff}
+.keybox{border:1px solid var(--line2);border-radius:var(--r);padding:20px;margin:8px 0 24px}
+.keybox button{font:800 15px Inter,sans-serif;background:#fff;color:#000;border:0;border-radius:999px;padding:12px 20px;cursor:pointer;margin:4px 8px 4px 0}
+.keybox button.ghost{background:none;color:#fff;border:1px solid var(--line2)}
+.keybox button:disabled{opacity:.5;cursor:default}
+.keybox input{width:100%;font:13px var(--mono);background:#000;color:#fff;border:1px solid var(--line2);border-radius:8px;padding:10px 12px;margin:10px 0}
+.keybox .msg{color:var(--mute);font-size:14px;margin:6px 0 0;min-height:1em}
+.price{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 16px}
+.price div{flex:1 1 180px;border:1px solid var(--line2);border-radius:10px;padding:14px}
+.price b{display:block;font-size:22px;color:#fff}
+.price span{color:var(--mute);font-size:14px}
+table.t{width:100%;border-collapse:collapse;margin:0 0 16px;font-size:14px}
+table.t td{border-top:1px solid var(--line2);padding:8px 6px;color:#cfcfcf;vertical-align:top}
+table.t td:first-child{font-family:var(--mono);color:#fff;white-space:nowrap}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/"><i></i>UNREEL</a>
+  <nav><a href="/guides/">Guides</a><a href="/faq.html">FAQ</a><a href="/">Open the tool</a></nav>
+</header>
+<main class="article">
+<div class="kicker">Developers · AI agents</div>
+<h1>Video link in. <span class="outline">Transcript</span> out.</h1>
+<p class="lede">One call turns any YouTube, TikTok, Instagram, X or Facebook video into a timestamped transcript your code or AI agent can read.</p>
+
+<div class="keybox" id="keybox">
+  <b id="kbTitle">Get a key. 30 free credits.</b>
+  <input id="kbKey" placeholder="unr_… (paste your key, or get a new one)" autocomplete="off" spellcheck="false">
+  <button id="kbNew">Get a free key</button>
+  <button id="kbBuy" class="ghost">Buy 1,000 credits · $10</button>
+  <button id="kbBal" class="ghost">Check balance</button>
+  <p class="msg" id="kbMsg"></p>
+</div>
+
+<h2>Try it</h2>
+<pre><code>curl "https://www.useunreel.com/api/v1/transcript?url=https://youtu.be/dQw4w9WgXcQ&amp;format=md" \
+  -H "Authorization: Bearer unr_YOUR_KEY"</code></pre>
+<p>Or from JavaScript:</p>
+<pre><code>const r = await fetch('https://www.useunreel.com/api/v1/transcript?url=' + encodeURIComponent(link), {
+  headers: { Authorization: 'Bearer ' + process.env.UNREEL_KEY },
+});
+const { segments, credits_left } = await r.json();   // segments: [{ start, end, text }]</code></pre>
+
+<h2>Pricing</h2>
+<div class="price">
+  <div><b>30 free</b><span>credits on every new key</span></div>
+  <div><b>$10</b><span>1,000 credits. No subscription. They don’t expire.</span></div>
+</div>
+<p><b>1 credit = 1 minute of video</b>, at least 3 credits per video. You only pay when it works. A 10-minute YouTube video costs 10 credits (1 cent each).</p>
+
+<h2>GET /api/v1/transcript</h2>
+<table class="t">
+  <tr><td>url</td><td>The video link. YouTube, TikTok, Instagram, X, Facebook, or a public file link (mp4, mp3, wav…).</td></tr>
+  <tr><td>lang</td><td>Optional. Language you want, like <code>en</code> or <code>es</code>.</td></tr>
+  <tr><td>format</td><td><code>json</code> (default), <code>md</code> (best for AI) or <code>text</code>.</td></tr>
+  <tr><td>job</td><td>Only for long videos that answered <code>202</code>. Call again with <code>?job=</code> in ~10 seconds. Free.</td></tr>
+</table>
+<p>Send your key as <code>Authorization: Bearer unr_…</code> or <code>x-api-key: unr_…</code>.</p>
+<pre><code>{
+  "url": "https://www.youtube.com/watch?v=…",
+  "platform": "youtube",
+  "title": "…",
+  "language": "en",
+  "duration": 212.4,
+  "credits_used": 4,
+  "credits_left": 26,
+  "segments": [{ "start": 0.5, "end": 3.2, "text": "…" }],
+  "text": "the whole transcript in one string"
+}</code></pre>
+
+<h2>GET /api/v1/account</h2>
+<p>Returns <code>{ credits, calls }</code> for your key.</p>
+
+<h2>Errors</h2>
+<table class="t">
+  <tr><td>401</td><td>Missing or wrong key.</td></tr>
+  <tr><td>402</td><td>Out of credits. Top up above.</td></tr>
+  <tr><td>404</td><td>No speech or no transcript for that video.</td></tr>
+  <tr><td>429</td><td>Over 30 calls a minute. Slow down.</td></tr>
+  <tr><td>202</td><td>Still working on a long video. Poll with <code>?job=</code>.</td></tr>
+</table>
+<p>Every error is JSON: <code>{ "error": "…" }</code>. Failed calls are never charged.</p>
+
+<h2>For AI agents</h2>
+<p>Give your agent this line: <code>To read a video, GET https://www.useunreel.com/api/v1/transcript?url=&lt;link&gt;&amp;format=md with header Authorization: Bearer &lt;key&gt;.</code></p>
+<p>Need the screenshots too? Use the <a href="/">free tool</a>: it makes them on your own device.</p>
+
+<p style="color:var(--mute);font-size:14px;margin-top:28px">Keys are shown once. We only store a scrambled version, so keep yours safe. Lost it? Make a new one. Questions: <a href="mailto:hello.unreel@gmail.com">hello.unreel@gmail.com</a>. By using the API you agree to the <a href="/terms.html">Terms</a>: only transcribe videos you’re allowed to.</p>
+</main>
+<footer>UNREEL · video in, folder out · <a href="/guides/">Guides</a> · <a href="/about.html">About</a> · <a href="/faq.html">FAQ</a> · <a href="/api">API</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></footer>
+<script src="/api-page.js?v=20261210"></script>
+</body>
+</html>
