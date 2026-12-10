@@ -15,18 +15,22 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
   /* ---------- code panel ---------- */
-  const st = { tab: 'curl', link: 'https://www.youtube.com/watch?v=jNQXAC9IVRw', format: 'md' };
+  const LINKS = { youtube: 'https://www.youtube.com/watch?v=jNQXAC9IVRw', tiktok: 'https://www.tiktok.com/@user/video/7300000000000000000',
+    instagram: 'https://www.instagram.com/reel/ABC123xyz/', x: 'https://x.com/user/status/1800000000000000000' };
+  const st = { plat: 'youtube', tab: 'js', link: LINKS.youtube, format: 'md', lang: '' };
   const LINK = () => `<input class="fld" id="fLink" value="${esc(st.link)}" spellcheck="false" aria-label="Video link">`;
   const FMT = () => `<select class="fld" id="fFmt" aria-label="Format">${['md', 'json', 'text'].map(f => `<option${f === st.format ? ' selected' : ''}>${f}</option>`).join('')}</select>`;
+  const LNG = () => `<select class="fld" id="fLng" aria-label="Language">${['', 'en', 'es', 'pt', 'fr', 'de'].map(l => `<option value="${l}"${l === st.lang ? ' selected' : ''}>${l || 'auto'}</option>`).join('')}</select>`;
   const KEYV = '<b>unr_YOUR_KEY</b>';
   const T = {
     curl: () => `curl -G <b>"${API}"</b> \\
   --data-urlencode "url=${LINK()}" \\
+  -d "lang=${LNG()}" \\
   -d "format=${FMT()}" \\
   -H "Authorization: Bearer ${KEYV}"`,
-    js: () => `<em>// Node 18+ or any browser</em>
-<b>const</b> q = <b>new</b> URLSearchParams({
+    js: () => `<b>const</b> q = <b>new</b> URLSearchParams({
   url: "${LINK()}",
+  lang: "${LNG()}",
   format: "${FMT()}",
 });
 <b>const</b> res = <b>await</b> fetch("${API}?" + q, {
@@ -37,7 +41,11 @@ console.log(<b>await</b> res.text());`,
 
 r = requests.get(
   "${API}",
-  params={"url": "${LINK()}", "format": "${FMT()}"},
+  params={
+    "url": "${LINK()}",
+    "lang": "${LNG()}",
+    "format": "${FMT()}",
+  },
   headers={"Authorization": "Bearer " + os.environ["UNREEL_KEY"]},
 )
 print(r.text)`,
@@ -47,22 +55,23 @@ To read a video, call:
 <b>GET</b> ${API}?url=&lt;link&gt;&amp;format=${FMT()}
 Header: Authorization: Bearer ${KEYV}
 
-You get every line with its timestamp, e.g.
-[0:04] All right, so here we are...
-
 <em># Try a link:</em> ${LINK()}`,
   };
   const plain = () => { const d = document.createElement('div'); d.innerHTML = T[st.tab]();
-    d.querySelectorAll('input,select').forEach(e => e.replaceWith(e.value)); return d.textContent; };
+    d.querySelectorAll('input,select').forEach(e => e.replaceWith(e.tagName === 'SELECT' && !e.value ? '' : e.value)); return d.textContent; };
   function render() {
     $('#code').innerHTML = T[st.tab]();
     $('#fLink').addEventListener('input', e => { st.link = e.target.value; });
     $('#fFmt').addEventListener('change', e => { st.format = e.target.value; });
+    const l = $('#fLng'); if (l) l.addEventListener('change', e => { st.lang = e.target.value; });
+    $('#runNote').textContent = key() ? 'Runs with your key.' : 'No key yet: Run shows a sample.';
   }
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
     document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
-    st.tab = b.dataset.t; render();
+    st.plat = b.dataset.p; st.link = LINKS[st.plat]; render(); $('#out').classList.add('hidden');
   });
+  $('#lang').onchange = e => { st.tab = e.target.value; render(); };
+  box.addEventListener('input', render);
   render();
 
   $('#copy').onclick = async () => {
@@ -80,12 +89,12 @@ You get every line with its timestamp, e.g.
   $('#run').onclick = async () => {
     const btn = $('#run');
     if (!key()) {
-      show('Sample response · get a free key to run it for real', SAMPLE[st.format]);
+      show('Sample response (YouTube) · get a free key to run your own link', SAMPLE[st.format]);
       return;
     }
     btn.disabled = true; btn.textContent = 'Running…'; show('Response', 'Working on it…');
     try {
-      const r = await fetch(API.replace('https://www.useunreel.com', '') + '?' + new URLSearchParams({ url: st.link.trim(), format: st.format }),
+      const r = await fetch(API.replace('https://www.useunreel.com', '') + '?' + new URLSearchParams({ url: st.link.trim(), format: st.format, ...(st.lang ? { lang: st.lang } : {}) }),
         { headers: { Authorization: 'Bearer ' + key() } });
       const t = await r.text();
       let body = t; try { body = JSON.stringify(JSON.parse(t), null, 2); } catch (_) {}
@@ -112,8 +121,7 @@ You get every line with its timestamp, e.g.
     btn.disabled = false;
   }
   $('#kbNew').onclick = e => newKey(e.target);
-  $('#heroKey').onclick = e => { $('#key').scrollIntoView({ behavior: 'smooth' }); newKey(e.target); };
-
+  
   $('#kbBal').onclick = async e => {
     if (!key()) return msg('Paste your key first, or get a free one.');
     e.target.disabled = true;
