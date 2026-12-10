@@ -87,6 +87,24 @@ td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 .heat th{border:0;padding:0 6px 0 0;font:500 11px 'Inter',sans-serif;color:var(--mute);text-align:right}
 .heat thead th{text-align:center;padding:0 0 4px}
 .okc{color:var(--ok)}.badc{color:var(--bad)}
-@media (max-width:560px){.rangebar{top:53px}.live span{display:none}}
+@media (max-width:560px){.rangebar{top:53px}}
 #tiles{grid-template-columns:repeat(3,1fr)}
 @media (max-width:700px){#tiles{grid-template-columns:repeat(2,1fr)}}
+
+/* phone: one clean header row, more room at the edges */
+.ls{display:none}
+.top .ghost{white-space:nowrap}
+@media (max-width:560px){
+  .top{padding:12px 20px;gap:8px}
+  .logo{font-size:17px;gap:10px}
+  .logo .tag{display:none}
+  .topr{gap:8px}
+  .live .lw{display:none}.live .ls{display:inline}
+  .top .ghost{padding:6px 10px;font-size:12px}
+  main{padding:16px 20px 60px}
+  .rangebar{top:51px}
+  .lede{font-size:15px}
+  .tiles{gap:10px}
+  .tile{padding:16px}
+  .card{padding:18px}
+}
